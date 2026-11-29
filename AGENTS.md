@@ -115,8 +115,8 @@ evals/                  8 eval scripts + INTRO_WHY_AI_EVALS.md (course notes)
 
 | Module | What it does |
 |---|---|
-| `agents/agent_plain.py` | `create_agent()` from LangChain with `get_order_status` / `get_refund_policy` over in-memory dicts. Calls `confident_trace.init()` and wraps `support_agent()` in `@confident_trace.span(type="agent", ...)`. No DeepEval code. |
-| `agents/agent_instrumented.py` | The same agent logic, plus (1) `CallbackHandler` import, (2) one shared handler instance, (3) `config={"callbacks": [deepeval_callback]}` on `ainvoke`, (4) `update_current_trace(output=...)`. Differences beyond instrumentation: it loads the MCP tool `get_shipping_options` via `MultiServerMCPClient` (stdio, `nest_asyncio` applied) and runs through `asyncio.run(agent.ainvoke(...))` instead of `agent.invoke(...)`. |
+| `agents/agent_plain.py` | `create_agent()` from LangChain with `get_order_status` / `get_refund_policy` over in-memory dicts, built once at import (`agent` at module level, no `tool_names`). Calls `confident_trace.init()` and wraps `support_agent()` in `@confident_trace.span(type="agent", ...)`. No DeepEval code. |
+| `agents/agent_instrumented.py` | The same agent logic, plus (1) `CallbackHandler` import, (2) one shared handler instance, (3) `config={"callbacks": [deepeval_callback]}` on `ainvoke`, (4) `update_current_trace(output=...)`. Differences beyond instrumentation: it loads the MCP tool `get_shipping_options` via `MultiServerMCPClient` (stdio, `nest_asyncio` applied), runs through `asyncio.run(agent.ainvoke(...))` instead of `agent.invoke(...)`, and builds exactly one agent at import (`agent = create_agent(...)`, all tools + MCP, `mcp_tools` kept at module level). Like `agent_plain.py`, there is no `build_agent()` and `support_agent(user_input)` takes no `tool_names`. |
 | `agents/rag_agent.py` | `InMemoryVectorStore` + OpenAI embeddings over `POLICY_DOCS` (9 texts). One tool, `search_policies`, returns top-3 chunks and stashes them in `_last_retrieved`; the wrapper forwards them as `retrieval_context` in `update_current_trace`. |
 | `agents/chatbot.py` | Raw OpenAI function-calling loop, no LangChain. `chat(user_message, history)` returns `(reply, history, tools_called)`; tool results are kept in the history so multi-turn metrics can see them. |
 | `tools/shop.py` | Order and refund tools in one place: `ORDERS`, `REFUND_POLICIES`, `get_order_status()`, `get_refund_policy()`, and the `TOOLS` list. Plain Python, no framework import. |
@@ -139,12 +139,15 @@ To add a tool: write a function with type hints and a docstring in `tools/shop.p
 the `TOOLS` list. Both output formats pick it up automatically, so no agent or registry change is
 needed. Duplicate names fail at import instead of silently hiding a tool.
 
-Agents also accept the selection at call time: `support_agent(user_input,
-tool_names=["get_order_status"])` in both LangChain agents, and `chat(message, history,
-tool_names=[...])` in `agents/chatbot.py`. This only restricts the toolbox — the model still
-chooses which tool to call. `None` (the default) means every tool. Both LangChain
-modules expose `build_agent(tool_names)` if you need the runnable itself; in
-`agents/agent_instrumented.py` the MCP tool is always added on top of the selection.
+Only `agents/chatbot.py` still offers the selection at call time: `chat(message, history,
+tool_names=["get_order_status"])`. This only restricts the toolbox — the model still chooses
+which tool to call. `None` (the default) means every tool.
+
+`agent_plain.py` and `agent_instrumented.py` each build their one agent at import
+(`agent = create_agent(...)`) and expose only `support_agent(user_input)`; `rag_agent.py` exposes
+only `rag_support_agent(user_input)`. None of them has a `build_agent()` or a `tool_names`
+argument — passing `tool_names=` raises `TypeError`. For a smaller toolbox, edit the module or
+call `create_agent` yourself.
 
 ## Eval files
 

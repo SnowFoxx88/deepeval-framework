@@ -123,15 +123,18 @@ openai_tools()                                      # OpenAI function definition
 execute_tool("get_order_status", {"order_id": "ORD-1042"})
 ```
 
-The agents accept the same choice at call time:
+Only `agents/chatbot.py` exposes the choice at call time:
 
 ```python
-support_agent("Where is order ORD-1042?", tool_names=["get_order_status"])
 chat("Where is order ORD-1042?", [], tool_names=["get_order_status"])
 ```
 
 This restricts the toolbox only – the model still decides which tool to call. Leave the
 parameter out and every tool is available.
+
+`agent_plain.py` and `agent_instrumented.py` each build their single agent at import
+(`agent = create_agent(...)`) and expose only `support_agent(user_input)`. A smaller toolbox there
+means editing the module; passing `tool_names=` raises `TypeError`.
 
 Adding a function to `tools/shop.py` and the `TOOLS` list makes it available to all three agents
 at once – in both formats, without touching an agent file.

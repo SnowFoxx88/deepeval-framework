@@ -50,7 +50,7 @@ SYSTEM_PROMPT = (
 )
 
 # Load one extra tool from the MCP server at startup and merge it in.
-_mcp_tools = asyncio.run(
+mcp_tools = asyncio.run(
     MultiServerMCPClient({
         "shopease": {
             "command": "python",
@@ -61,20 +61,11 @@ _mcp_tools = asyncio.run(
 )
 
 
-def build_agent(tool_names: list[str] | None = None):
-    """Build the agent with a restricted toolbox (None = every tool).
-
-    This only changes which tools are available; the model still decides which of
-    them to call. The MCP tool from tools/mcp_server.py is always added on top.
-    """
-    return create_agent(
+agent = create_agent(
         model=chat_model(model=LLM_MODEL, temperature=0),
-        tools=select_tools(tool_names) + _mcp_tools,
+        tools=select_tools() + mcp_tools,
         system_prompt=SYSTEM_PROMPT,
     )
-
-
-_default_agent = build_agent()
 
 
 # --- (2) NEW: a single shared callback handler ----------------------------
@@ -84,13 +75,8 @@ _default_agent = build_agent()
 deepeval_callback = CallbackHandler()
 
 
-def support_agent(user_input: str, tool_names: list[str] | None = None) -> str:
-    """Run the agent on a user message and return the final reply.
-
-    tool_names: restricts which tools the agent may use, e.g. ["get_order_status"].
-    None (the default) exposes every tool in the tools/ library, plus the MCP tool.
-    """
-    agent = _default_agent if tool_names is None else build_agent(tool_names)
+def support_agent(user_input: str) -> str:
+    """Run the agent on a user message and return the final reply."""
     # --- (3) NEW: pass the callback handler in the .invoke() config ------
     result = asyncio.run(agent.ainvoke(
         {"messages": [{"role": "user", "content": user_input}]},

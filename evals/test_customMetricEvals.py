@@ -8,7 +8,9 @@ from deepeval.metrics import GEval
 from deepeval.test_case import SingleTurnParams
 from deepeval.tracing import observe, update_current_trace
 from agents.agent_instrumented import support_agent as _support_agent
+from llm import judge_model
 
+judge = judge_model("gpt-6-luna", temperature=0)
 
 @observe(name="support_agent")
 def support_agent(user_input: str) -> str:
@@ -27,12 +29,14 @@ correctness = GEval(
         "as the expected output. Minor wording differences are acceptable; "
         "missing or wrong facts are not."
     ),
-    model="gpt-6-luna",
-    threshold=0.79,
+    model=judge,
+    threshold=0.80,
     evaluation_params=[
         SingleTurnParams.INPUT,
         SingleTurnParams.EXPECTED_OUTPUT,
-        SingleTurnParams.ACTUAL_OUTPUT  ])
+        SingleTurnParams.ACTUAL_OUTPUT
+    ]
+)
 
 
 dataset = EvaluationDataset(goldens = [

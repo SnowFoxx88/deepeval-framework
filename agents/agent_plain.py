@@ -32,33 +32,19 @@ SYSTEM_PROMPT = (
 # ---------------------------------------------------------------------------
 # The agent — a LangGraph agent powered by deepseek.
 # ---------------------------------------------------------------------------
-def build_agent(tool_names: list[str] | None = None):
-    """Build the agent with a restricted toolbox (None = every tool).
-
-    This only changes which tools are available; the model still decides which of
-    them to call.
-    """
-    return create_agent(
-        model=chat_model(LLM_MODEL, 0),
-        tools=select_tools(tool_names),
-        system_prompt=SYSTEM_PROMPT,
-    )
-
-
-_default_agent = build_agent()
+agent = create_agent(
+    model=chat_model(LLM_MODEL, 0),
+    tools=select_tools(),
+    system_prompt=SYSTEM_PROMPT,
+)
 
 
 # ---------------------------------------------------------------------------
 # Single entry point — this is what test code will import.
 # ---------------------------------------------------------------------------
 @confident_trace.span(type="agent", name="support_agent")
-def support_agent(user_input: str, tool_names: list[str] | None = None) -> str:
-    """Run the agent on a user message and return the final reply.
-
-    tool_names: restricts which tools the agent may use, e.g. ["get_order_status"].
-    None (the default) exposes every tool in the tools/ library.
-    """
-    agent = _default_agent if tool_names is None else build_agent(tool_names)
+def support_agent(user_input: str) -> str:
+    """Run the agent on a user message and return the final reply."""
     result = agent.invoke({"messages": [{"role": "user", "content": user_input}]})
     return result["messages"][-1].content
 
