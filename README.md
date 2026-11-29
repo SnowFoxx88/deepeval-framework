@@ -1,0 +1,170 @@
+# DeepEval Agentic Testing Demo
+
+A small teaching repo that shows how to evaluate LLM agents with DeepEval: from a plain
+tool-calling agent to traced component evaluation, RAG metrics, multi-turn conversation
+metrics, synthetic goldens and safety checks.
+
+Four agent variants, eight eval scripts, one message: **the agent barely has to change —
+the evaluation does the work.**
+
+---
+
+## What's in here
+
+| File | What it is |
+|---|---|
+| `agents/agent_plain.py` | A LangChain customer-support agent with two tools (`get_order_status`, `get_refund_policy`). Confident tracing only, **no DeepEval code**. The "before" state. |
+| `agents/agent_instrumented.py` | The same agent with DeepEval instrumentation added, plus one extra tool served over MCP (`tools/mcp_server.py`). |
+| `agents/rag_agent.py` | Retrieval-augmented agent: 9 policy documents in an in-memory vector store, one `search_policies` tool, retrieved chunks forwarded as `retrieval_context`. |
+| `agents/chatbot.py` | Multi-turn support chatbot on the raw OpenAI SDK (no LangChain). Manages the tool loop itself so history survives across turns. |
+| `create_chat_model.py` | `chat_model()` for the agents, `judge_model()` for the DeepEval judge. |
+| `tools/shop.py` | Order and refund tools in one file: `ORDERS`, `REFUND_POLICIES`, both functions, and the `TOOLS` list. Plain Python. |
+| `tools/registry.py` | Derives LangChain tools and OpenAI schemas from those functions; provides `list`/`select`/`execute`. |
+| `tools/mcp_server.py` | FastMCP server exposing `get_shipping_options`. Spawned as a stdio subprocess by `agents/agent_instrumented.py`. |
+| `demo_call.py` | One-shot smoke test for the model wrapper. |
+| `data/policies.txt` | Source document used by the Synthesizer eval. |
+| `evals/` | The eight evaluation scripts (below) + `INTRO_WHY_AI_EVALS.md`, a longer course text. |
+
+### The evals
+
+| Script | What it teaches | Metrics |
+|---|---|---|
+| `test_TaskCompletion.py` | Black-box eval of one input/output pair | Task Completion |
+| `test_TracingComponentsTest.py` | Component-level eval on a traced run | Task Completion, Tool Correctness |
+| `test_multipleEvalsTest.py` | Input-only goldens, three metrics at once | Answer Relevancy, Step Efficiency, Prompt Alignment |
+| `test_customMetricEvals.py` | Custom criterion against an expected answer | GEval "Correctness" |
+| `test_rag_agent.py` | Retrieval quality vs. answer quality | Contextual Precision, Contextual Recall, Answer Relevancy, Faithfulness |
+| `test_chatbot.py` | Multi-turn conversation evaluation | Turn Relevancy, Knowledge Retention, Conversation Completeness |
+| `test_chatbot_customreqd.py` | Custom multi-turn criterion | ConversationalGEval "Correctness" |
+| `test_agent_synthesized.py` | Auto-generated goldens + safety | Bias, Toxicity, PII Leakage |
+
+---
+
+## Setup
+
+Dependencies are managed with [uv](https://docs.astral.sh/uv/) — no pip, no manual
+virtualenv activation. `uv run` always uses the project's `.venv` (Python 3.12, pinned in
+`.python-version`).
+
+```bash
+# 1. Install dependencies (creates .venv, installs exactly what uv.lock pins)
+uv sync
+
+# 2. Create a .env file (gitignored) with your credentials:
+#      OPENAI_API_KEY=sk-...
+#      OPENAI_BASE_URL=https://...   # OpenAI-compatible endpoint
+#      CONFIDENT_API_KEY=...         # optional: traces in the Confident AI UI
+```
+
+`create_chat_model.py` fails fast if `OPENAI_API_KEY` or `OPENAI_BASE_URL` is missing.
+All LangChain agents run on `deepseek-v4.1-flash`; `agents/chatbot.py` is hardcoded to
+`gpt-6-luna`, which is also the judge in `evals/test_chatbot_customreqd.py` — that one eval
+therefore scores the chatbot with its own model.
+
+---
+
+## Run it
+
+```bash
+# sanity checks (agents live in agents/, so run them as modules)
+uv run python -m agents.agent_plain
+uv run python -m agents.agent_instrumented
+uv run python -m agents.rag_agent
+uv run python -m agents.chatbot            # interactive; 'quit' to exit
+
+# one eval at a time
+uv run python evals/test_TracingComponentsTest.py
+uv run python evals/test_rag_agent.py
+uv run python evals/test_chatbot.py
+```
+
+The agents are started with `-m` from the repo root, because the folder would otherwise shadow
+the root on `sys.path` and `create_chat_model` would not be importable.
+
+The files in `evals/` are **scripts, not pytest tests** — they run at import time.
+`pytest evals/` would start every evaluation at once (and every API call with it).
+Each run writes its last result to `.deepeval/` in the current working directory.
+
+---
+
+## The teaching point
+
+Diff `agents/agent_plain.py` against `agents/agent_instrumented.py`: the agent logic is
+unchanged. Only four things were added:
+
+1. `from deepeval.integrations.langchain import CallbackHandler`
+2. `deepeval_callback = CallbackHandler()`
+3. `config={"callbacks": [deepeval_callback]}` on `.invoke()`
+4. `update_current_trace(output=reply)` in the wrapper
+
+That's the whole ask QA makes of a developer. Everything else happens in the test file:
+goldens, metrics, thresholds.
+
+The eval files add a thin `@observe`-wrapped twin of the agent function. Its only job is to
+copy the current golden's `expected_output` / `expected_tools` onto the trace
+(`get_current_golden()` → `update_current_trace(...)`), because DeepEval reads those from the
+trace, not from the golden. In `test_rag_agent.py`, `retrieval_context` comes from
+`agents/rag_agent.py` itself instead.
+
+---
+
+## The tool library
+
+`tools/shop.py` collects the order and refund tools – data, plain functions and the `TOOLS` list
+in one file. `tools/registry.py` derives the LangChain and OpenAI views from them. No agent defines
+a tool itself:
+
+```python
+from tools import execute_tool, list_tools, openai_tools, select_tools
+
+list_tools()                                        # ["get_order_status", "get_refund_policy"]
+select_tools()                                      # LangChain tools (agent_plain, agent_instrumented)
+openai_tools()                                      # OpenAI function definitions (chatbot)
+execute_tool("get_order_status", {"order_id": "ORD-1042"})
+```
+
+The agents accept the same choice at call time:
+
+```python
+support_agent("Where is order ORD-1042?", tool_names=["get_order_status"])
+chat("Where is order ORD-1042?", [], tool_names=["get_order_status"])
+```
+
+This restricts the toolbox only – the model still decides which tool to call. Leave the
+parameter out and every tool is available.
+
+Adding a function to `tools/shop.py` and the `TOOLS` list makes it available to all three agents
+at once – in both formats, without touching an agent file.
+
+---
+
+## Suggested lesson flow
+
+| Minute | Activity |
+|---|---|
+| 0-5 | Show `agents/agent_plain.py`. Ask: "How would you test this?" |
+| 5-10 | Show `agents/agent_instrumented.py` side-by-side. Walk through the 4-line diff. |
+| 10–25 | Walk through `evals/test_TracingComponentsTest.py` line by line. |
+| 25–35 | Run it live. Discuss the gap between Task Completion and Tool Correctness. |
+| 35–50 | `evals/test_rag_agent.py`: retrieval metrics need `retrieval_context`, precision/recall need `expected_output`. |
+| 50–60 | `evals/test_chatbot.py`: why tool correctness can't run on a `ConversationalTestCase`. |
+| 60+ | `test_agent_synthesized.py`: stop hand-writing goldens; let the Synthesizer do it. |
+
+---
+
+## Reality checks before teaching
+
+DeepEval's integration surface evolves. Before your first session, run the demo end-to-end
+once and confirm:
+
+- The model names in the code (`deepseek-v4.1-flash`, `gpt-6-luna`) are still
+  served by your endpoint.
+- `from deepeval.integrations.langchain import CallbackHandler` works with the pinned
+  DeepEval version (`4.3.6` in `uv.lock`).
+- `agents/agent_instrumented.py` starts `tools/mcp_server.py` - this only works through `uv run`, because
+  the subprocess is launched as `python` from PATH.
+- `ToolCorrectnessMetric` on `ToolCall` objects depends on a small local patch in
+  `.venv/.../deepeval/test_case/llm_test_case.py`; a deepeval reinstall removes it. See
+  `AGENTS.md` → "Known issues".
+
+Fix any version issue once, then it's solid for the whole course.
