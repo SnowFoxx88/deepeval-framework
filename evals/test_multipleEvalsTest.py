@@ -18,7 +18,8 @@ step_efficiency = StepEfficiencyMetric(threshold=0.5,model = "gpt-6-luna")
 
 prompt_alignment = PromptAlignmentMetric(
     prompt_instructions=[
-        "You are a friendly customer-support agent. "
+        "You are a friendly customer-support agent. " 
+        # make it fail by adding tool call: Use the available tools to answer order and refund questions.
         "Keep replies short and helpful."
     ], threshold= 0.7, model = "gpt-6-luna"
 )
