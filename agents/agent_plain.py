@@ -9,7 +9,7 @@ It uses DeepSeek to decide which tool to call and to compose the answer.
 """
 
 from dotenv import load_dotenv
-from create_chat_model import chat_model
+from llm import chat_model
 
 load_dotenv()
 

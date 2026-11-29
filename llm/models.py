@@ -28,6 +28,9 @@ def chat_model(model: str, temperature: float = 0) -> BaseChatModel:
     Args:
         model: chat model name, e.g. "deepseek-v4.1-flash".
         temperature: 0 keeps the agent deterministic; raise it to vary the answers.
+
+    Example:
+        chat = chat_model("deepseek-v4.1-flash", temperature=0)
     """
     return ChatOpenAI(
         base_url=OPENAI_BASE_URL,

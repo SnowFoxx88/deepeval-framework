@@ -17,7 +17,7 @@ the evaluation does the work.**
 | `agents/agent_instrumented.py` | The same agent with DeepEval instrumentation added, plus one extra tool served over MCP (`tools/mcp_server.py`). |
 | `agents/rag_agent.py` | Retrieval-augmented agent: 9 policy documents in an in-memory vector store, one `search_policies` tool, retrieved chunks forwarded as `retrieval_context`. |
 | `agents/chatbot.py` | Multi-turn support chatbot on the raw OpenAI SDK (no LangChain). Manages the tool loop itself so history survives across turns. |
-| `create_chat_model.py` | `chat_model()` for the agents, `judge_model()` for the DeepEval judge. |
+| `llm/models.py` | `chat_model()` for the agents, `judge_model()` for the DeepEval judge. |
 | `tools/shop.py` | Order and refund tools in one file: `ORDERS`, `REFUND_POLICIES`, both functions, and the `TOOLS` list. Plain Python. |
 | `tools/registry.py` | Derives LangChain tools and OpenAI schemas from those functions; provides `list`/`select`/`execute`. |
 | `tools/mcp_server.py` | FastMCP server exposing `get_shipping_options`. Spawned as a stdio subprocess by `agents/agent_instrumented.py`. |
@@ -56,7 +56,7 @@ uv sync
 #      CONFIDENT_API_KEY=...         # optional: traces in the Confident AI UI
 ```
 
-`create_chat_model.py` fails fast if `OPENAI_API_KEY` or `OPENAI_BASE_URL` is missing.
+`llm/models.py` fails fast if `OPENAI_API_KEY` or `OPENAI_BASE_URL` is missing.
 All LangChain agents run on `deepseek-v4.1-flash`; `agents/chatbot.py` is hardcoded to
 `gpt-6-luna`, which is also the judge in `evals/test_chatbot_customreqd.py` — that one eval
 therefore scores the chatbot with its own model.
@@ -79,7 +79,7 @@ uv run python evals/test_chatbot.py
 ```
 
 The agents are started with `-m` from the repo root, because the folder would otherwise shadow
-the root on `sys.path` and `create_chat_model` would not be importable.
+the root on `sys.path` and `llm` would not be importable.
 
 The files in `evals/` are **scripts, not pytest tests** — they run at import time.
 `pytest evals/` would start every evaluation at once (and every API call with it).

@@ -24,7 +24,7 @@ import nest_asyncio
 nest_asyncio.apply()
 
 from dotenv import load_dotenv
-from create_chat_model import chat_model
+from llm import chat_model
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 load_dotenv()

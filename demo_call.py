@@ -1,4 +1,4 @@
-from create_chat_model import chat_model
+from llm import chat_model
 
 chat = chat_model(model="deepseek-v4.1-flash", temperature=0)
 

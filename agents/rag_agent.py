@@ -23,7 +23,7 @@ load_dotenv()
 
 from langchain_core.tools import tool
 from langchain_core.vectorstores import InMemoryVectorStore
-from create_chat_model import chat_model
+from llm import chat_model
 from langchain_openai import OpenAIEmbeddings
 from langchain.agents import create_agent
 

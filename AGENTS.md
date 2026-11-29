@@ -16,7 +16,7 @@ models that nothing imports. If you move or rename an eval, update this file in 
 - **Never modify `.env` either.** Editing it requires reading it. Ask the user to make
   the change and tell you what they did.
 - When you need to know the current configuration, work from the code that reads the
-  variables (`create_chat_model.py`, `demo_call.py`), or ask the user to report the
+  variables (`llm/models.py`, `demo_call.py`), or ask the user to report the
   relevant non-secret values themselves.
 
 ## Setup
@@ -40,11 +40,11 @@ Create a `.env` file (gitignored) with:
 
 ```
 OPENAI_API_KEY=sk-...        # required: agent + judge credentials
-OPENAI_BASE_URL=https://...  # required: OpenAI-compatible endpoint used by create_chat_model.py
+OPENAI_BASE_URL=https://...  # required: OpenAI-compatible endpoint used by llm/models.py
 CONFIDENT_API_KEY=...        # optional: stream traces to Confident AI
 ```
 
-- `create_chat_model.py` raises `RuntimeError` if `OPENAI_BASE_URL` or `OPENAI_API_KEY` is missing.
+- `llm/models.py` raises `RuntimeError` if `OPENAI_BASE_URL` or `OPENAI_API_KEY` is missing.
 - `ANTHROPIC_API_KEY` is **not** read anywhere. `langchain-anthropic` has been removed from
   `pyproject.toml` and `uv.lock`; no module imports it, and the `anthropic` package is no
   longer installed.
@@ -64,7 +64,7 @@ Models in use:
 
 All commands go through `uv run`. The agents live in `agents/`, so they are started as
 modules with `-m`; plain `python agents/agent_plain.py` would put `agents/` on `sys.path`
-instead of the repo root and fail to import `create_chat_model`. **The files in `evals/` are
+instead of the repo root and fail to import `llm`. **The files in `evals/` are
 scripts, not pytest tests** — they execute at import time, so `pytest evals/` would fire every
 API call at once. Run them one at a time:
 
@@ -101,12 +101,14 @@ agents/
   chatbot.py            Multi-turn chatbot on the raw OpenAI SDK
 data/
   policies.txt          Source document for the Synthesizer in test_agent_synthesized.py
+llm/
+  __init__.py           Re-exports chat_model and judge_model
+  models.py             Model factories (only explicit os.getenv reader)
 tools/
   __init__.py           Re-exports the registry API (list/select/openai/execute)
   shop.py               Order + refund tools: data, both functions, TOOLS list
   registry.py           Adapters: LangChain tools, OpenAI schemas, direct calls
   mcp_server.py         FastMCP server exposing get_shipping_options (stdio subprocess)
-create_chat_model.py    chat_model() and judge_model() factories (only explicit os.getenv reader)
 demo_call.py            One-shot smoke test of chat_model()
 evals/                  8 eval scripts + INTRO_WHY_AI_EVALS.md (course notes)
 ```
@@ -119,7 +121,7 @@ evals/                  8 eval scripts + INTRO_WHY_AI_EVALS.md (course notes)
 | `agents/chatbot.py` | Raw OpenAI function-calling loop, no LangChain. `chat(user_message, history)` returns `(reply, history, tools_called)`; tool results are kept in the history so multi-turn metrics can see them. |
 | `tools/shop.py` | Order and refund tools in one place: `ORDERS`, `REFUND_POLICIES`, `get_order_status()`, `get_refund_policy()`, and the `TOOLS` list. Plain Python, no framework import. |
 | `tools/registry.py` | Adapters over `shop.py`, all derived from the same functions: `list_tools()`, `select_tools(names=None)` (LangChain), `openai_tools(names=None)` (OpenAI schemas), `execute_tool(name, args)` (direct call). A duplicate tool name fails at import. |
-| `create_chat_model.py` | `chat_model(model, temperature=0)` for LangChain and `judge_model(model, temperature=0)` for DeepEval's `OpenAIModel`, both pinned to `OPENAI_BASE_URL` with the `x-opencode-session` header. |
+| `llm/models.py` | `chat_model(model, temperature=0)` for LangChain and `judge_model(model, temperature=0)` for DeepEval's `OpenAIModel`, both pinned to `OPENAI_BASE_URL` with the `x-opencode-session` header. |
 
 ### Tool library
 
