@@ -8,7 +8,6 @@ same key. The difference is the framework they belong to:
 """
 
 import os
-
 from dotenv import load_dotenv
 from langchain_core.language_models import BaseChatModel
 from langchain_openai import ChatOpenAI

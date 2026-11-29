@@ -55,9 +55,8 @@ _default_agent = build_agent()
 def support_agent(user_input: str, tool_names: list[str] | None = None) -> str:
     """Run the agent on a user message and return the final reply.
 
-    tool_names: restricts which tools the agent may use, e.g.
-    ["get_order_status"]. It does not pick a tool - the model still chooses which
-    one to call. None (the default) exposes every tool in the tools/ library.
+    tool_names: restricts which tools the agent may use, e.g. ["get_order_status"].
+    None (the default) exposes every tool in the tools/ library.
     """
     agent = _default_agent if tool_names is None else build_agent(tool_names)
     result = agent.invoke({"messages": [{"role": "user", "content": user_input}]})
