@@ -33,10 +33,13 @@ load_dotenv()
 import json
 from openai import OpenAI
 from tools import execute_tool, openai_tools
+from llm import SESSION_ID
 
 # `OpenAI()` also reads OPENAI_BASE_URL from the environment, so this client
-# talks to the same OpenAI-compatible endpoint as the other agents.
-client = OpenAI()
+# talks to the same OpenAI-compatible endpoint as the other agents. The
+# x-opencode-session header is mandatory: the endpoint rejects requests
+# without it with HTTP 400.
+client = OpenAI(default_headers={"x-opencode-session": SESSION_ID})
 LLM_MODEL = "gpt-6-luna"
 
 # Tool definitions come from the tools/ library, formatted for the OpenAI API.
@@ -62,11 +65,7 @@ Rules:
 # ---------------------------------------------------------------------------
 # chat() — one user turn, returns reply + updated history + tools used
 # ---------------------------------------------------------------------------
-def chat(
-    user_message: str,
-    history: list[dict],
-    tool_names: list[str] | None = None,
-) -> tuple[str, list[dict], list[dict]]:
+def chat(user_message: str, history: list[dict], tool_names: list[str] | None = None) -> tuple[str, list[dict], list[dict]]:
     """
     Send one user message, handle any tool calls, return the final reply.
 

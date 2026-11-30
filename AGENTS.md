@@ -48,8 +48,10 @@ CONFIDENT_API_KEY=...        # optional: stream traces to Confident AI
 - `ANTHROPIC_API_KEY` is **not** read anywhere. `langchain-anthropic` has been removed from
   `pyproject.toml` and `uv.lock`; no module imports it, and the `anthropic` package is no
   longer installed.
-- `agents/chatbot.py` builds a bare `OpenAI()` client, so the SDK's own default picks up
-  `OPENAI_BASE_URL` as well. Its model is hardcoded to `gpt-6-luna`.
+- `agents/chatbot.py` builds its own `OpenAI()` client (so the SDK's default picks up
+  `OPENAI_BASE_URL` as well) and passes `default_headers={"x-opencode-session": SESSION_ID}`
+  from `llm`. The header is mandatory: the endpoint answers HTTP 400 without it. Its model is
+  hardcoded to `gpt-6-luna`.
 
 Models in use:
 

@@ -3,10 +3,13 @@ import sys, os
 sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
 
 from deepeval.evaluate import evaluate
-from deepeval.metrics import GEval, ConversationalGEval
+from deepeval.metrics import ConversationalGEval
 from deepeval.test_case import Turn, ConversationalTestCase, MultiTurnParams
-
+from llm import judge_model
 from agents.chatbot import chat
+
+judge = judge_model("gpt-6-luna", temperature=0)
+
 
 turns = []
 history = []
@@ -17,17 +20,17 @@ for user_msg in [
         "What was the ETA you just mentioned?",   # tests memory retention
         "Can I upgrade to express shipping?",
     ]:
-       reply,history, _  = chat(user_msg,history)
+       reply,history, _  = chat(user_msg, history)
        turns.append(Turn(role="user",content=user_msg))
        turns.append(Turn(role="assistant",content=reply))
 
 correctness = ConversationalGEval(
     name = "Correctness",
     criteria=(
-         "Did the chatbot fully resolve the customer's issue? "
-      "It should use tools when needed and provide accurate answers."
+        "Did the chatbot fully resolve the customer's issue? "
+        "It should use tools when needed and provide accurate answers."
     ),
-    model="gpt-6-luna",
+    model=judge,
     threshold=0.80,
     evaluation_params=[
         MultiTurnParams.ROLE,
