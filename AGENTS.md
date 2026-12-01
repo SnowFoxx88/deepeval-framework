@@ -9,6 +9,8 @@ models that nothing imports. If you move or rename an eval, update this file in 
 
 ## Rules
 
+- **Reporting style:** Be extremely concise. Put the conclusion first and sacrifice grammar for brevity.
+
 - **Never read `.env`.** No `Get-Content`, `cat`, `grep`, `Select-String`, editor tool
   or any other means. Not to check whether a variable is set, not to verify a value,
   and not even with the output masked. The file holds live API keys, and reading it is
