@@ -1,7 +1,7 @@
 """
 chatbot.py
 ==========
-A multi-turn customer-support chatbot with tool calling, built with gpt-6-luna.
+A multi-turn customer-support chatbot with tool calling, built with deepseek-v4.1-flash.
 
 Tools available (tools/shop.py):
   - get_order_status(order_id)   → real-time shipping status from in-memory DB
@@ -27,20 +27,19 @@ How to run standalone:
 """
 
 from dotenv import load_dotenv
-
-load_dotenv()
-
 import json
 from openai import OpenAI
 from tools import execute_tool, openai_tools
 from llm import SESSION_ID
+
+load_dotenv()
 
 # `OpenAI()` also reads OPENAI_BASE_URL from the environment, so this client
 # talks to the same OpenAI-compatible endpoint as the other agents. The
 # x-opencode-session header is mandatory: the endpoint rejects requests
 # without it with HTTP 400.
 client = OpenAI(default_headers={"x-opencode-session": SESSION_ID})
-LLM_MODEL = "gpt-6-luna"
+LLM_MODEL = "deepseek-v4.1-flash"
 
 # Tool definitions come from the tools/ library, formatted for the OpenAI API.
 OPENAI_TOOLS = openai_tools()

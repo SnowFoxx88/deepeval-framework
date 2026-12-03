@@ -16,7 +16,7 @@ from deepeval.tracing import observe, update_current_trace
 from agents.rag_agent import rag_support_agent as _rag_support_agent
 from llm import judge_model
 
-judge = judge_model("gpt-6-luna", temperature=0)
+judge = judge_model("claude-haiku-5-5", temperature=0)
 
 
 @observe(name="rag_support_agent" )

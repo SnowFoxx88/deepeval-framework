@@ -42,11 +42,11 @@ def judge_model(model: str, temperature: float = 0) -> OpenAIModel:
     """Build the DeepEval judge model used by the metrics. Do not pass it to `create_agent()`: that expects a LangChain `BaseChatModel`.
 
     Args:
-        model: judge model name, e.g. "gpt-6-luna".
+        model: judge model name, e.g. "claude-haiku-5-5".
         temperature: 0 keeps scoring reproducible; a judge should not be creative.
 
     Example:
-        judge = judge_model("gpt-6-luna", temperature=0)
+        judge = judge_model("claude-haiku-5-5", temperature=0)
     """
     return OpenAIModel(
         model=model,

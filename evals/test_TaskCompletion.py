@@ -8,7 +8,7 @@ from deepeval.test_case import LLMTestCase
 from agents.agent_instrumented import support_agent
 from llm import judge_model
 
-judge = judge_model("gpt-6-luna", temperature=0)
+judge = judge_model("claude-haiku-5-5", temperature = 0)
 
 output = support_agent("Where is my order ORD-1042?")
 
@@ -18,5 +18,7 @@ test_case = LLMTestCase(
     actual_output = output
 )
 
-evaluate(test_cases = [test_case],
-         metrics= [TaskCompletionMetric(threshold=0.7, model = judge)])
+evaluate(
+    test_cases = [test_case],
+    metrics = [TaskCompletionMetric(threshold = 0.7, model = judge)]
+)

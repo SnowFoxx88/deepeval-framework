@@ -15,13 +15,16 @@ TOOLS_BY_NAME = {x.__name__: x for x in TOOLS}
 if len(TOOLS_BY_NAME) != len(TOOLS):
     raise ValueError("Duplicate tool names in TOOLS")
 
+
 def list_tools() -> list[str]:
     """Names of all tools."""
     return list(TOOLS_BY_NAME)
 
+
 def select_tools() -> list:
     """LangChain tools for create_agent(tools=...)."""
     return [tool(fn) for fn in TOOLS]
+
 
 def openai_tools() -> list[dict]:
     """The same tools as OpenAI function definitions."""

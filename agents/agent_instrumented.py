@@ -19,37 +19,25 @@ without ever touching this file again.
 
 import asyncio
 from pathlib import Path
-
 import nest_asyncio
 nest_asyncio.apply()
-
 from dotenv import load_dotenv
 from llm import chat_model
 from langchain_mcp_adapters.client import MultiServerMCPClient
-
-load_dotenv()
 from tools import select_tools
 from langchain.agents import create_agent
-
-# --- (1) NEW: import DeepEval tracing primitives --------------------------
 from deepeval.integrations.langchain import CallbackHandler
 from deepeval.tracing.context import update_current_trace
 
-# ---------------------------------------------------------------------------
-# Define llm.
-# ---------------------------------------------------------------------------
+load_dotenv()
 LLM_MODEL = "deepseek-v4.1-flash"
-
-# ---------------------------------------------------------------------------
-# Same agent as agent_plain.py. The order/refund tools come from the tools/ library.
-# ---------------------------------------------------------------------------
 SYSTEM_PROMPT = (
     "You are a friendly customer-support agent. "
     "Use the available tools to answer order and refund questions. "
     "Keep replies short and helpful."
 )
 
-# Load one extra tool from the MCP server at startup and merge it in.
+
 mcp_tools = asyncio.run(
     MultiServerMCPClient({
         "shopease": {

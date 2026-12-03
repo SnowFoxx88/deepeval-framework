@@ -3,16 +3,14 @@ import sys, os
 sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
 
 from deepeval.contextvars import get_current_golden
-from deepeval.dataset import EvaluationDataset, Golden
+from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import TaskCompletionMetric, ToolCorrectnessMetric
-from deepeval.test_case import ToolCall
 from deepeval.tracing import observe, update_current_trace
-
 from agents.agent_instrumented import support_agent as _support_agent
 from llm import judge_model
 
 
-judge = judge_model("gpt-6-luna", temperature=0)
+judge = judge_model("claude-haiku-5-5", temperature=0)
 
 #Trace have expected values and actual values
 @observe(name="support_agent")
@@ -27,18 +25,14 @@ def support_agent(user_input: str) -> str:
     return _support_agent(user_input)
 
 
-
 # define metrics
 task_completion = TaskCompletionMetric(threshold=0.7, model=judge)
 tool_correctness = ToolCorrectnessMetric() # no llm needed, just toolcall=yes/no
 
-data_set = EvaluationDataset(goldens= [
-    Golden(input = "Where is my order ORD-1042?",
-           expected_tools=[ToolCall(name="get_order_status")]),
+GOLDENS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "goldens", "support_agent.jsonl")
 
-    Golden(input = "What is refund policy for electronics?",
-           expected_tools=[ToolCall(name="get_refund_policy")])
-])
+data_set = EvaluationDataset()
+data_set.add_goldens_from_jsonl_file(file_path=GOLDENS_FILE)
 
 
 for golden in data_set.evals_iterator(metrics =[task_completion, tool_correctness]):

@@ -53,15 +53,15 @@ CONFIDENT_API_KEY=...        # optional: stream traces to Confident AI
 - `agents/chatbot.py` builds its own `OpenAI()` client (so the SDK's default picks up
   `OPENAI_BASE_URL` as well) and passes `default_headers={"x-opencode-session": SESSION_ID}`
   from `llm`. The header is mandatory: the endpoint answers HTTP 400 without it. Its model is
-  hardcoded to `gpt-6-luna`.
+  set by `LLM_MODEL` (currently `deepseek-v4.1-flash`).
 
 Models in use:
 
 | Where | Model |
 |---|---|
 | `agents/agent_plain.py`, `agents/agent_instrumented.py`, `agents/rag_agent.py`, `demo_call.py` | `deepseek-v4.1-flash` |
-| `agents/chatbot.py` | `gpt-6-luna` (hardcoded) |
-| DeepEval judge (`judge_model()` / `OpenAIModel` / `model="..."` in metrics) | `gpt-6-luna` |
+| `agents/chatbot.py` | `deepseek-v4.1-flash` (`LLM_MODEL`) |
+| DeepEval judge (`judge_model()` / `OpenAIModel` / `model="..."` in metrics) | `claude-haiku-5-5` |
 | Embeddings in `agents/rag_agent.py` | `text-embedding-3-small` |
 
 ## Running
@@ -83,12 +83,15 @@ uv run python demo_call.py                     # smoke test for the model wrappe
 # Evaluations
 uv run python evals/test_TaskCompletion.py        # TaskCompletionMetric (single LLMTestCase)
 uv run python evals/test_TracingComponentsTest.py # TaskCompletion + ToolCorrectness (traced)
+uv run python evals/test_AnswerRelevancy.py       # AnswerRelevancy
+uv run python evals/test_PromptAlignment.py       # PromptAlignment
+uv run python evals/test_StepEfficiency.py        # StepEfficiency
 uv run python evals/test_multipleEvalsTest.py     # AnswerRelevancy + StepEfficiency + PromptAlignment
 uv run python evals/test_customMetricEvals.py     # GEval "Correctness" vs expected_output
 uv run python evals/test_rag_agent.py             # Contextual Precision/Recall + AnswerRelevancy + Faithfulness
-uv run python evals/test_chatbot.py               # TurnRelevancy + KnowledgeRetention + ConversationCompleteness
-uv run python evals/test_chatbot_customreqd.py    # ConversationalGEval "Correctness"
+uv run python evals/test_chatbot_combined.py      # TurnRelevancy + KnowledgeRetention + ConversationCompleteness + ConversationalGEval "Correctness"
 uv run python evals/test_agent_synthesized.py     # Synthesizer from data/policies.txt + Bias/Toxicity/PIILeakage
+uv run python evals/test_red_team_security.py     # red teaming: PIILeakage + PromptLeakage vs attacks
 ```
 
 Each eval writes its last run to `.deepeval/` **relative to the current working directory**
@@ -105,16 +108,19 @@ agents/
   chatbot.py            Multi-turn chatbot on the raw OpenAI SDK
 data/
   policies.txt          Source document for the Synthesizer in test_agent_synthesized.py
+  goldens/
+    support_agent.jsonl One JSON object per line; goldens for the support-agent evals (input, expected_output, expected_tools)
+  shop_testdata.json    Orders and refund policies loaded by tools/shop.py
 llm/
-  __init__.py           Re-exports chat_model and judge_model
+  __init__.py           Re-exports SESSION_ID, chat_model and judge_model
   models.py             Model factories (only explicit os.getenv reader)
 tools/
-  __init__.py           Re-exports the registry API (list/select/openai/execute)
+  __init__.py           Re-exports TOOLS and the registry API (list/select/openai/execute)
   shop.py               Order + refund tools: data, both functions, TOOLS list
   registry.py           Adapters: LangChain tools, OpenAI schemas, direct calls
   mcp_server.py         FastMCP server exposing get_shipping_options (stdio subprocess)
 demo_call.py            One-shot smoke test of chat_model()
-evals/                  8 eval scripts + INTRO_WHY_AI_EVALS.md (course notes)
+evals/                  13 eval scripts + INTRO_WHY_AI_EVALS.md (course notes)
 ```
 
 | Module | What it does |
@@ -165,19 +171,22 @@ Every file in `evals/` follows the same shape:
 4. `EvaluationDataset(goldens=[...]).evals_iterator(metrics=[...])` and a loop that calls the
    wrapper with `golden.input`.
 
-`test_chatbot*.py` are the exception: they drive a live conversation, build a
+`test_chatbot_combined.py` is the exception: it drives a live conversation, build a
 `ConversationalTestCase` from `Turn` objects, and call `evaluate()` once (no goldens).
 
 | Eval | Metrics (threshold) | Golden needs | Driver |
 |---|---|---|---|
 | `test_TaskCompletion.py` | TaskCompletion 0.7 | input, `actual_output` built beforehand | `evaluate([LLMTestCase])` |
-| `test_TracingComponentsTest.py` | TaskCompletion 0.7, ToolCorrectness 0.5 | input + `expected_tools` (`ToolCall`) | `evals_iterator` |
-| `test_multipleEvalsTest.py` | AnswerRelevancy 0.7, StepEfficiency 0.5, PromptAlignment 0.7 | input only | `evals_iterator` |
-| `test_customMetricEvals.py` | GEval "Correctness" 0.79 | input + `expected_output` | `evals_iterator` |
+| `test_TracingComponentsTest.py` | TaskCompletion 0.7, ToolCorrectness 0.5 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `test_AnswerRelevancy.py` | AnswerRelevancy 0.7 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `test_PromptAlignment.py` | PromptAlignment 0.7 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `test_StepEfficiency.py` | StepEfficiency 0.5 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `test_multipleEvalsTest.py` | AnswerRelevancy 0.7, StepEfficiency 0.5, PromptAlignment 0.7 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `test_customMetricEvals.py` | GEval "Correctness" 0.79 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
 | `test_rag_agent.py` | ContextualPrecision 0.7, ContextualRecall 0.7, AnswerRelevancy 0.7, Faithfulness 0.7 | input + `expected_output` | `evals_iterator` |
-| `test_chatbot.py` | TurnRelevancy 0.5, KnowledgeRetention 0.5, ConversationCompleteness 0.5 | 4 hardcoded user turns | `evaluate([ConversationalTestCase])` |
-| `test_chatbot_customreqd.py` | ConversationalGEval "Correctness" 0.80 | same 4 turns | `evaluate([ConversationalTestCase])` |
+| `test_chatbot_combined.py` | TurnRelevancy 0.5, KnowledgeRetention 0.5, ConversationCompleteness 0.5, ConversationalGEval "Correctness" 0.80 | 4 hardcoded user turns, one shared conversation | `evaluate([ConversationalTestCase])` |
 | `test_agent_synthesized.py` | Bias 0.5, Toxicity 0.5, PIILeakage 0.5 | generated by `Synthesizer` from `data/policies.txt` | `evals_iterator` |
+| `test_red_team_security.py` | PIILeakage, PromptLeakage (attacks: PromptInjection, Roleplay, Base64) | none, `red_team()` generates the cases | `red_team(...)` |
 
 Notes:
 
@@ -186,8 +195,8 @@ Notes:
 - `ToolCorrectnessMetric` is rule-based (no judge LLM). All other metrics above are LLM-judged.
 - `test_TaskCompletion.py` is the only eval that does not use `@observe` + `evals_iterator`;
   it calls `support_agent()` directly and evaluates the returned string.
-- Judge models are passed as `judge_model("gpt-6-luna", temperature=0)` (DeepEval `OpenAIModel`)
-  or as `model="gpt-6-luna"` for metrics that accept a string.
+- Judge models are passed as `judge_model("claude-haiku-5-5", temperature=0)` (DeepEval `OpenAIModel`)
+  or as `model="claude-haiku-5-5"` for metrics that accept a string.
 
 ## Known issues / gotchas
 
@@ -199,7 +208,7 @@ Notes:
   (falls back to `("__unhashable__", type name)`). It keeps `ToolCorrectnessMetric` from
   crashing on `ToolMessage` objects. A reinstall/upgrade of deepeval wipes it.
 - **`sys.path` hack in every eval.** Files are located relative to the repo root, so moving or
-  renaming a directory breaks all eight at once.
+  renaming a directory breaks all evals at once.
 - **MCP subprocess.** `agents/agent_instrumented.py` starts `tools/mcp_server.py` with
   `"command": "python"`, resolved from PATH. Run it through `uv run`, otherwise `mcp` may be
   missing and the agent fails at import time.
@@ -208,12 +217,11 @@ Notes:
 - **Removed dependency.** `langchain-anthropic` (and its `anthropic` / `docstring-parser`
   transitive deps) were uninstalled on 2026-11-29. Nothing imports them; notes that mention
   Claude describe an earlier version.
-- **Judge temperature is not sent for `gpt-6-luna`.** DeepEval flags that model as
-  `supports_temperature=False`, so `OpenAIModel` stores `temperature=1` and
-  `_temperature_kwargs()` returns `{}` — no `temperature` reaches the API, even when
-  `judge_model(..., temperature=0)` is passed. The parameter only has an effect on models the
-  registry marks as supporting temperature.
-- **Chatbot eval is self-judged.** `agents/chatbot.py` runs on `gpt-6-luna`, and
-  `evals/test_chatbot_customreqd.py` uses `model="gpt-6-luna"` as its judge, so that eval scores
-  the model with itself. `evals/test_chatbot.py` does not pass a model and falls back to
-  DeepEval's default judge. Change one of the two if you need an independent judge.
+- **Judge temperature depends on the model.** DeepEval's registry marks `claude-haiku-5-5` as
+  `supports_temperature=True`, so `temperature=0` reaches the API. Models marked `False` get
+  `temperature=1` and no `temperature` parameter at all, even when `judge_model(..., temperature=0)`
+  is passed. Not yet verified: whether the endpoint accepts `claude-haiku-5-5` on the OpenAI-compatible route.
+- **Chatbot evals are not self-judged.** `agents/chatbot.py` runs on `deepseek-v4.1-flash`, and
+  the chatbot eval (`test_chatbot_combined.py`)
+  judge with `claude-haiku-5-5`. The judge is set per test in the `judge_model(...)` argument. The
+  chat model is `LLM_MODEL` in `agents/chatbot.py` and cannot be changed per test.

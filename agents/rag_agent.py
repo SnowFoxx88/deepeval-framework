@@ -142,5 +142,8 @@ def rag_support_agent(user_input: str) -> str:
     return reply
 
 
+# ---------------------------------------------------------------------------
+# Demo
+# ---------------------------------------------------------------------------
 if __name__ == "__main__":
     print(rag_support_agent("What is the return policy for electronics?"))

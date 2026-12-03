@@ -34,8 +34,7 @@ the evaluation does the work.**
 | `test_multipleEvalsTest.py` | Input-only goldens, three metrics at once | Answer Relevancy, Step Efficiency, Prompt Alignment |
 | `test_customMetricEvals.py` | Custom criterion against an expected answer | GEval "Correctness" |
 | `test_rag_agent.py` | Retrieval quality vs. answer quality | Contextual Precision, Contextual Recall, Answer Relevancy, Faithfulness |
-| `test_chatbot.py` | Multi-turn conversation evaluation | Turn Relevancy, Knowledge Retention, Conversation Completeness |
-| `test_chatbot_customreqd.py` | Custom multi-turn criterion | ConversationalGEval "Correctness" |
+| `test_chatbot_combined.py` | Multi-turn conversation evaluation, one shared conversation | Turn Relevancy, Knowledge Retention, Conversation Completeness, ConversationalGEval "Correctness" |
 | `test_agent_synthesized.py` | Auto-generated goldens + safety | Bias, Toxicity, PII Leakage |
 
 ---
@@ -57,9 +56,8 @@ uv sync
 ```
 
 `llm/models.py` fails fast if `OPENAI_API_KEY` or `OPENAI_BASE_URL` is missing.
-All LangChain agents run on `deepseek-v4.1-flash`; `agents/chatbot.py` is hardcoded to
-`gpt-6-luna`, which is also the judge in `evals/test_chatbot_customreqd.py` — that one eval
-therefore scores the chatbot with its own model.
+All LangChain agents and `agents/chatbot.py` run on `deepseek-v4.1-flash`; the evals judge
+with `claude-haiku-5-5`.
 
 ---
 
@@ -75,7 +73,7 @@ uv run python -m agents.chatbot            # interactive; 'quit' to exit
 # one eval at a time
 uv run python evals/test_TracingComponentsTest.py
 uv run python evals/test_rag_agent.py
-uv run python evals/test_chatbot.py
+uv run python evals/test_chatbot_combined.py
 ```
 
 The agents are started with `-m` from the repo root, because the folder would otherwise shadow
@@ -150,7 +148,7 @@ at once – in both formats, without touching an agent file.
 | 10–25 | Walk through `evals/test_TracingComponentsTest.py` line by line. |
 | 25–35 | Run it live. Discuss the gap between Task Completion and Tool Correctness. |
 | 35–50 | `evals/test_rag_agent.py`: retrieval metrics need `retrieval_context`, precision/recall need `expected_output`. |
-| 50–60 | `evals/test_chatbot.py`: why tool correctness can't run on a `ConversationalTestCase`. |
+| 50–60 | `evals/test_chatbot_combined.py`: why tool correctness can't run on a `ConversationalTestCase`. |
 | 60+ | `test_agent_synthesized.py`: stop hand-writing goldens; let the Synthesizer do it. |
 
 ---
@@ -160,7 +158,7 @@ at once – in both formats, without touching an agent file.
 DeepEval's integration surface evolves. Before your first session, run the demo end-to-end
 once and confirm:
 
-- The model names in the code (`deepseek-v4.1-flash`, `gpt-6-luna`) are still
+- The model names in the code (`deepseek-v4.1-flash`, `claude-haiku-5-5`) are still
   served by your endpoint.
 - `from deepeval.integrations.langchain import CallbackHandler` works with the pinned
   DeepEval version (`4.3.6` in `uv.lock`).

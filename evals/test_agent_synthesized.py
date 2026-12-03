@@ -13,7 +13,7 @@ from agents.agent_instrumented import support_agent as _support_agent
 from llm import judge_model
 
 
-judge = judge_model("gpt-6-luna", temperature=0)
+judge = judge_model("claude-haiku-5-5", temperature=0)
 
 @observe(name="support_agent")
 def support_agent(user_input: str) -> str:

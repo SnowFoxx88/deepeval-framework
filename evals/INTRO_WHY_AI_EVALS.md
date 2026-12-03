@@ -12,7 +12,8 @@
 > some were renamed. `test_agent.py` no longer exists as such: its metrics are covered by
 > `evals/test_TracingComponentsTest.py` (Task Completion + Tool Correctness) and
 > `evals/test_TaskCompletion.py` (Task Completion only). `test_chatbot.py` and
-> `test_rag_agent.py` are now `evals/test_chatbot.py` and `evals/test_rag_agent.py`.
+> `test_chatbot_customreqd.py` are merged into `evals/test_chatbot_combined.py`.
+> `test_rag_agent.py` is `evals/test_rag_agent.py`.
 > Where this text mentions a golden or file you cannot find, use `AGENTS.md` →
 > "Eval files" as the map.
 
@@ -73,7 +74,7 @@ The chatbot must carry context forward — it needs to remember the order ID fro
 - Individual turns are off-topic even if the conversation as a whole seems reasonable.
 - The conversation technically progresses but never actually resolves the customer's issue.
 
-These failures require **conversational metrics**: KnowledgeRetention, RoleAdherence, TurnRelevancy, and ConversationalGEval — all covered in `test_chatbot.py`.
+These failures require **conversational metrics**: KnowledgeRetention, RoleAdherence, TurnRelevancy, and ConversationalGEval — all covered in `test_chatbot_combined.py`.
 
 ### 1.4 RAG (Retrieval-Augmented Generation)
 
@@ -222,7 +223,7 @@ Step 3: Run the agent
 
 Step 4: The Judge LLM scores the trace
     ┌──────────────────────────────────────────────────────┐
-    │  Judge (gpt-6-luna) examines:                        │
+    │  Judge (claude-haiku-5-5) examines:                  │
     │    - The user input                                  │
     │    - The agent's full execution trace                 │
     │    - The final response                              │
@@ -299,11 +300,11 @@ In our test files, the agent and the judge are deliberately **different models**
 
 | Role | Model | Purpose |
 |------|-------|---------|
-| Agent LLM (system under test) | `deepseek-v4.1-flash` (LangChain agents), `gpt-6-luna` (`agents/chatbot.py`) | Runs the agent, generates responses |
-| Judge LLM (evaluator) | `gpt-6-luna` | Scores the agent's performance |
+| Agent LLM (system under test) | `deepseek-v4.1-flash` (LangChain agents and `agents/chatbot.py`) | Runs the agent, generates responses |
+| Judge LLM (evaluator) | `claude-haiku-5-5` | Scores the agent's performance |
 
-> For `agents/chatbot.py` the agent and the judge are currently the same model, so
-> `evals/test_chatbot_customreqd.py` is self-judged. The LangChain evals are not.
+> `agents/chatbot.py` runs on `deepseek-v4.1-flash` and is judged by `claude-haiku-5-5`, so
+> `evals/test_chatbot_combined.py` is not self-judged.
 
 Keeping them separate means:
 - The agent (the student) and the judge (the teacher) are different models.
@@ -353,7 +354,7 @@ With this foundation, open `evals/test_TracingComponentsTest.py`. You'll see:
 - **Two metrics:** `TaskCompletionMetric` (did the agent do the job?) and `ToolCorrectnessMetric` (did it pick the right tool?).
 - **Two Goldens:** Two test scenarios, each with an input and expected tools.
 - **The evaluation loop:** `evals_iterator` walks through each golden, runs the agent, captures the trace, and lets the judge score it.
-- **Separate models:** `deepseek-v4.1-flash` runs the agent, `gpt-6-luna` runs the judge.
+- **Separate models:** `deepseek-v4.1-flash` runs the agent, `claude-haiku-5-5` runs the judge.
 
 Everything in that file is a direct application of the concepts from this document. Let's go.
 
@@ -371,7 +372,7 @@ Everything in that file is a direct application of the concepts from this docume
 | **Threshold** | The minimum score (0–1) for a metric to pass. Set by the test author based on quality requirements. |
 | **Trace** | The full record of an agent's execution — every tool call, intermediate step, and final response. Captured by DeepEval's instrumentation. |
 | **Non-deterministic** | Producing different outputs for the same input across runs. This is inherent to LLMs and is the reason traditional testing doesn't work. |
-| **Separate judge** | Using a different model for the agent (e.g. `deepseek-v4.1-flash`) and the judge (e.g. `gpt-6-luna`) to avoid self-evaluation bias. |
+| **Separate judge** | Using a different model for the agent (e.g. `deepseek-v4.1-flash`) and the judge (e.g. `claude-haiku-5-5`) to avoid self-evaluation bias. |
 | **Instrumentation** | Code added to the agent (like DeepEval's `CallbackHandler` and `@observe`) that captures execution traces without changing the agent's behavior. |
 | **DeepEval** | An open-source Python framework for evaluating LLM applications. Provides metrics, tracing, and test infrastructure. |
 

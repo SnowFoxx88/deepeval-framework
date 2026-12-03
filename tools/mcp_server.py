@@ -21,6 +21,5 @@ def get_shipping_options() -> str:
         "Overnight (next business day, $24.99)."
     )
 
-
 if __name__ == "__main__":
     mcp.run()

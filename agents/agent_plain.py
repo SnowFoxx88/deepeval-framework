@@ -10,18 +10,18 @@ It uses DeepSeek to decide which tool to call and to compose the answer.
 
 from dotenv import load_dotenv
 from llm import chat_model
-
-load_dotenv()
-
 import confident_trace
-
-confident_trace.init()
-
 from langchain.agents import create_agent
 from tools import select_tools
 
+load_dotenv()
+confident_trace.init()
 LLM_MODEL = "deepseek-v4.1-flash"
 
+
+# ---------------------------------------------------------------------------
+# System prompt
+# ---------------------------------------------------------------------------
 SYSTEM_PROMPT = (
     "You are a friendly customer-support agent. "
     "Use the available tools to answer order and refund questions. "
@@ -49,6 +49,9 @@ def support_agent(user_input: str) -> str:
     return result["messages"][-1].content
 
 
+# ---------------------------------------------------------------------------
+# Demo
+# ---------------------------------------------------------------------------
 if __name__ == "__main__":
     print(support_agent("Where is my order ORD-1042?"))
     confident_trace.flush()
