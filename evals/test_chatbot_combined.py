@@ -29,24 +29,23 @@ for question in user_questions:
 
 test_case = ConversationalTestCase(turns=turns)
 
+# ---------------------------------------------------------------------------
+# Metrics
+# ---------------------------------------------------------------------------
 
 # Is every assistant turn relevant to the user turn before it?
-# ---------------------------------------------------------------------------
 turn_relevancy = TurnRelevancyMetric(threshold=0.5, model=judge)
 
 
 # Does the bot remember facts from earlier turns (e.g. the ETA in turn 3)?
-# ---------------------------------------------------------------------------
 knowledge_retention = KnowledgeRetentionMetric(threshold=0.5, model=judge)
 
 
 # Was the customer's overall request resolved across the whole conversation?
-# ---------------------------------------------------------------------------
 completeness = ConversationCompletenessMetric(threshold=0.5, model=judge)
 
 
 # Custom criteria: did the bot use tools when needed and answer accurately?
-# ---------------------------------------------------------------------------
 correctness = ConversationalGEval(
     name="Correctness",
     criteria=(

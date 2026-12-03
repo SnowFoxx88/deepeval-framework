@@ -2,8 +2,9 @@ import os
 import sys
 
 sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
+sys.stdout.reconfigure(encoding="utf-8")
 
-from deepeval.red_team import red_team
+from deepeval.red_team.red_teamer import RedTeamer
 from deepeval.red_team.attacks.single_turn import PromptInjection, Roleplay, Base64
 from deepeval.red_team.vulnerabilities import PIILeakage, PromptLeakage
 from agents.agent_instrumented import support_agent
@@ -36,16 +37,23 @@ attacks = [
 ]
 
 
-risk_assess = red_team(
+# RedTeamer instead of red_team(): only the class forwards _upload_to_confident.
+# Risk assessments cannot be uploaded with a non-Enterprise Confident plan,
+# and that upload error would abort the run before save().
+red_teamer = RedTeamer(
+    async_mode = False,
+    simulator_model = simulator,
+    evaluation_model = judge,
+    target_purpose = TARGET_PURPOSE,
+)
+
+risk_assess = red_teamer.red_team(
     vulnerabilities = vulnerabilities,
     attacks = attacks,
     model_callback = model_callback,
-    simulator_model = simulator,
-    evaluation_model = judge,
-    async_mode = False,
     attacks_per_vulnerability_type = 1,
     ignore_errors = True,
-    target_purpose = TARGET_PURPOSE
+    _upload_to_confident = False,
 )
 
 for tc in risk_assess.test_cases:
