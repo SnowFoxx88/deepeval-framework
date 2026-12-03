@@ -21,7 +21,6 @@ SESSION_ID = "deepeval-agent-demo"
 if not OPENAI_BASE_URL or not OPENAI_API_KEY:
     raise RuntimeError("OPENAI_BASE_URL und OPENAI_API_KEY needs to be defined.")
 
-
 def chat_model(model: str, temperature: float = 0) -> BaseChatModel:
     """Build the LangChain model used by the agents.
     Args:
@@ -38,7 +37,6 @@ def chat_model(model: str, temperature: float = 0) -> BaseChatModel:
         temperature=temperature,
         default_headers={"x-opencode-session": SESSION_ID},
     )
-
 
 def judge_model(model: str, temperature: float = 0) -> OpenAIModel:
     """Build the DeepEval judge model used by the metrics. Do not pass it to `create_agent()`: that expects a LangChain `BaseChatModel`.

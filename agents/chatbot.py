@@ -65,14 +65,9 @@ Rules:
 # ---------------------------------------------------------------------------
 # chat() — one user turn, returns reply + updated history + tools used
 # ---------------------------------------------------------------------------
-def chat(user_message: str, history: list[dict], tool_names: list[str] | None = None) -> tuple[str, list[dict], list[dict]]:
+def chat(user_message: str, history: list[dict]) -> tuple[str, list[dict], list[dict]]:
     """
     Send one user message, handle any tool calls, return the final reply.
-
-    tool_names: restricts which tools the model may call, e.g.
-    ["get_refund_policy"]. It does not pick a tool - the model still decides which
-    one fits the message. None (the default) exposes every tool in the tools/
-    library.
 
     Returns:
         reply        : final assistant text
@@ -80,7 +75,7 @@ def chat(user_message: str, history: list[dict], tool_names: list[str] | None = 
         tools_called : list of {"name": ..., "args": ..., "result": ...}
                        for all tools the model called this turn
     """
-    tools = OPENAI_TOOLS if tool_names is None else openai_tools(tool_names)
+    tools = OPENAI_TOOLS
     history = history + [{"role": "user", "content": user_message}]
     tools_called = []
 

@@ -6,21 +6,14 @@ A tool is a plain Python function: type hints in, string out. The docstring is w
 LLM reads to decide when to call it. Add the function to TOOLS at the bottom.
 """
 
-# ---------------------------------------------------------------------------
-# Fake data (keeps the demo offline and deterministic)
-# ---------------------------------------------------------------------------
-ORDERS = {
-    "ORD-1042": {"status": "Shipped",    "eta": "2026-05-13"},
-    "ORD-2099": {"status": "Delivered",  "eta": "2026-05-08"},
-    "ORD-7777": {"status": "Processing", "eta": "2026-05-15"},
-}
+import json
+from pathlib import Path
 
-REFUND_POLICIES = {
-    "electronics": "Electronics can be returned within 15 days, unopened.",
-    "clothing":    "Clothing can be returned within 30 days with tags attached.",
-    "food":        "Food items are non-returnable for safety reasons.",
-    "furniture":   "Furniture can be returned within 30 days if unassembled.",
-}
+DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "shop_testdata.json"
+DATA = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+
+ORDERS = DATA["orders"]
+REFUND_POLICIES = DATA["refund_policies"]
 
 
 # ---------------------------------------------------------------------------

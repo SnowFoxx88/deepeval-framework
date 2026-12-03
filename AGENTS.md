@@ -9,7 +9,7 @@ models that nothing imports. If you move or rename an eval, update this file in 
 
 ## Rules
 
-- **Reporting style:** Be extremely concise. Put the conclusion first and sacrifice grammar for brevity.
+- **Reporting style:** Be extremely concise. Put the conclusion first and sacrifice grammar for the sake of concision.
 
 - **Never read `.env`.** No `Get-Content`, `cat`, `grep`, `Select-String`, editor tool
   or any other means. Not to check whether a variable is set, not to verify a value,
@@ -124,7 +124,7 @@ evals/                  8 eval scripts + INTRO_WHY_AI_EVALS.md (course notes)
 | `agents/rag_agent.py` | `InMemoryVectorStore` + OpenAI embeddings over `POLICY_DOCS` (9 texts). One tool, `search_policies`, returns top-3 chunks and stashes them in `_last_retrieved`; the wrapper forwards them as `retrieval_context` in `update_current_trace`. |
 | `agents/chatbot.py` | Raw OpenAI function-calling loop, no LangChain. `chat(user_message, history)` returns `(reply, history, tools_called)`; tool results are kept in the history so multi-turn metrics can see them. |
 | `tools/shop.py` | Order and refund tools in one place: `ORDERS`, `REFUND_POLICIES`, `get_order_status()`, `get_refund_policy()`, and the `TOOLS` list. Plain Python, no framework import. |
-| `tools/registry.py` | Adapters over `shop.py`, all derived from the same functions: `list_tools()`, `select_tools(names=None)` (LangChain), `openai_tools(names=None)` (OpenAI schemas), `execute_tool(name, args)` (direct call). A duplicate tool name fails at import. |
+| `tools/registry.py` | Adapters over `shop.py`, all derived from the same functions: `list_tools()` (names), `select_tools()` (LangChain), `openai_tools()` (OpenAI schemas), `execute_tool(name, args)` (direct call). A duplicate tool name fails at import. |
 | `llm/models.py` | `chat_model(model, temperature=0)` for LangChain and `judge_model(model, temperature=0)` for DeepEval's `OpenAIModel`, both pinned to `OPENAI_BASE_URL` with the `x-opencode-session` header. |
 
 ### Tool library
@@ -135,7 +135,7 @@ derives the LangChain and OpenAI views from them. Nothing imports the functions 
 | Call | Returns |
 |---|---|
 | `list_tools()` | `["get_order_status", "get_refund_policy"]` |
-| `select_tools()` / `select_tools(["get_order_status"])` | LangChain tools for `create_agent(tools=...)`; unknown names raise `KeyError` that lists what exists |
+| `select_tools()` | LangChain tools for `create_agent(tools=...)` |
 | `openai_tools()` | the same tools as OpenAI function definitions for the raw SDK loop |
 | `execute_tool(name, args)` | runs one tool call; unknown names return `"Unknown tool: ..."` |
 
@@ -143,9 +143,8 @@ To add a tool: write a function with type hints and a docstring in `tools/shop.p
 the `TOOLS` list. Both output formats pick it up automatically, so no agent or registry change is
 needed. Duplicate names fail at import instead of silently hiding a tool.
 
-Only `agents/chatbot.py` still offers the selection at call time: `chat(message, history,
-tool_names=["get_order_status"])`. This only restricts the toolbox — the model still chooses
-which tool to call. `None` (the default) means every tool.
+There is no per-call tool selection anymore: `chat(message, history)` and every agent always
+expose all tools in `TOOLS`. For a smaller toolbox, edit `TOOLS` or call `create_agent` yourself.
 
 `agent_plain.py` and `agent_instrumented.py` each build their one agent at import
 (`agent = create_agent(...)`) and expose only `support_agent(user_input)`; `rag_agent.py` exposes

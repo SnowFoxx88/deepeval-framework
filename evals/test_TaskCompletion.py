@@ -6,7 +6,7 @@ from deepeval.evaluate import evaluate
 from deepeval.metrics import TaskCompletionMetric
 from deepeval.test_case import LLMTestCase
 from agents.agent_instrumented import support_agent
-from llm.models import judge_model
+from llm import judge_model
 
 judge = judge_model("gpt-6-luna", temperature=0)
 

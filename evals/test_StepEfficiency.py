@@ -7,7 +7,7 @@ from deepeval.dataset import EvaluationDataset, Golden
 from deepeval.metrics import PromptAlignmentMetric, StepEfficiencyMetric, AnswerRelevancyMetric
 from deepeval.tracing import observe
 from agents.agent_instrumented import support_agent as _support_agent
-from llm.models import judge_model
+from llm import judge_model
 
 
 judge = judge_model("gpt-6-luna", temperature=0)
