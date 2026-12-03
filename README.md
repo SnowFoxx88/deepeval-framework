@@ -4,7 +4,7 @@ A small teaching repo that shows how to evaluate LLM agents with DeepEval: from 
 tool-calling agent to traced component evaluation, RAG metrics, multi-turn conversation
 metrics, synthetic goldens and safety checks.
 
-Four agent variants, eight eval scripts, one message: **the agent barely has to change —
+Four agent variants, eleven eval scripts, one message: **the agent barely has to change —
 the evaluation does the work.**
 
 ---
@@ -18,12 +18,14 @@ the evaluation does the work.**
 | `agents/rag_agent.py` | Retrieval-augmented agent: 9 policy documents in an in-memory vector store, one `search_policies` tool, retrieved chunks forwarded as `retrieval_context`. |
 | `agents/chatbot.py` | Multi-turn support chatbot on the raw OpenAI SDK (no LangChain). Manages the tool loop itself so history survives across turns. |
 | `llm/models.py` | `chat_model()` for the agents, `judge_model()` for the DeepEval judge. |
-| `tools/shop.py` | Order and refund tools in one file: `ORDERS`, `REFUND_POLICIES`, both functions, and the `TOOLS` list. Plain Python. |
+| `tools/shop.py` | Order and refund tools in one file: `ORDERS` and `REFUND_POLICIES` loaded from `data/shop_testdata.json`, both functions, and the `TOOLS` list. Plain Python. |
 | `tools/registry.py` | Derives LangChain tools and OpenAI schemas from those functions; provides `list`/`select`/`execute`. |
 | `tools/mcp_server.py` | FastMCP server exposing `get_shipping_options`. Spawned as a stdio subprocess by `agents/agent_instrumented.py`. |
 | `demo_call.py` | One-shot smoke test for the model wrapper. |
 | `data/policies.txt` | Source document used by the Synthesizer eval. |
-| `evals/` | The eight evaluation scripts (below) + `INTRO_WHY_AI_EVALS.md`, a longer course text. |
+| `data/shop_testdata.json` | Orders and refund policies loaded by `tools/shop.py`. |
+| `data/goldens/support_agent.jsonl` | Goldens for the support-agent evals, one JSON object per line. |
+| `evals/` | The eleven evaluation scripts (below) + `INTRO_WHY_AI_EVALS.md`, a longer course text. |
 
 ### The evals
 
@@ -31,11 +33,15 @@ the evaluation does the work.**
 |---|---|---|
 | `test_TaskCompletion.py` | Black-box eval of one input/output pair | Task Completion |
 | `test_TracingComponentsTest.py` | Component-level eval on a traced run | Task Completion, Tool Correctness |
-| `test_multipleEvalsTest.py` | Input-only goldens, three metrics at once | Answer Relevancy, Step Efficiency, Prompt Alignment |
+| `test_AnswerRelevancy.py` | One metric, goldens from a JSONL file | Answer Relevancy |
+| `test_PromptAlignment.py` | Instructions in, verdict out | Prompt Alignment |
+| `test_StepEfficiency.py` | Was the trace efficient? | Step Efficiency |
+| `test_multipleEvalsTest.py` | Three metrics on the same goldens at once | Answer Relevancy, Step Efficiency, Prompt Alignment |
 | `test_customMetricEvals.py` | Custom criterion against an expected answer | GEval "Correctness" |
 | `test_rag_agent.py` | Retrieval quality vs. answer quality | Contextual Precision, Contextual Recall, Answer Relevancy, Faithfulness |
 | `test_chatbot_combined.py` | Multi-turn conversation evaluation, one shared conversation | Turn Relevancy, Knowledge Retention, Conversation Completeness, ConversationalGEval "Correctness" |
 | `test_agent_synthesized.py` | Auto-generated goldens + safety | Bias, Toxicity, PII Leakage |
+| `test_red_team_security.py` | Generated attacks against the agent | PII Leakage, Prompt Leakage |
 
 ---
 
@@ -121,15 +127,6 @@ openai_tools()                                      # OpenAI function definition
 execute_tool("get_order_status", {"order_id": "ORD-1042"})
 ```
 
-Only `agents/chatbot.py` exposes the choice at call time:
-
-```python
-chat("Where is order ORD-1042?", [], tool_names=["get_order_status"])
-```
-
-This restricts the toolbox only – the model still decides which tool to call. Leave the
-parameter out and every tool is available.
-
 `agent_plain.py` and `agent_instrumented.py` each build their single agent at import
 (`agent = create_agent(...)`) and expose only `support_agent(user_input)`. A smaller toolbox there
 means editing the module; passing `tool_names=` raises `TypeError`.
@@ -167,5 +164,8 @@ once and confirm:
 - `ToolCorrectnessMetric` on `ToolCall` objects depends on a small local patch in
   `.venv/.../deepeval/test_case/llm_test_case.py`; a deepeval reinstall removes it. See
   `AGENTS.md` → "Known issues".
+- `evals/test_red_team_security.py` runs `RedTeamer` with `_upload_to_confident=False`. Uploading a
+  risk assessment needs the Confident **Enterprise** plan; with a smaller plan `red_team()` fails
+  before it can save the local JSON.
 
 Fix any version issue once, then it's solid for the whole course.
