@@ -81,17 +81,17 @@ uv run python -m agents.chatbot                # interactive multi-turn chatbot 
 uv run python demo_call.py                     # smoke test for the model wrapper
 
 # Evaluations
-uv run python evals/test_TaskCompletion.py        # TaskCompletionMetric (single LLMTestCase)
-uv run python evals/test_TracingComponentsTest.py # TaskCompletion + ToolCorrectness (traced)
-uv run python evals/test_AnswerRelevancy.py       # AnswerRelevancy
-uv run python evals/test_PromptAlignment.py       # PromptAlignment
-uv run python evals/test_StepEfficiency.py        # StepEfficiency
-uv run python evals/test_multipleEvalsTest.py     # AnswerRelevancy + StepEfficiency + PromptAlignment
-uv run python evals/test_customMetricEvals.py     # GEval "Correctness" vs expected_output
-uv run python evals/test_rag_agent.py             # Contextual Precision/Recall + AnswerRelevancy + Faithfulness
-uv run python evals/test_chatbot_combined.py      # TurnRelevancy + KnowledgeRetention + ConversationCompleteness + ConversationalGEval "Correctness"
-uv run python evals/test_agent_synthesized.py     # Synthesizer from data/policies.txt + Bias/Toxicity/PIILeakage
-uv run python evals/test_red_team_security.py     # red teaming: PIILeakage + PromptLeakage vs attacks
+uv run python evals/eval_task_completion.py         # TaskCompletionMetric (single LLMTestCase)
+uv run python evals/eval_tracing_components.py      # TaskCompletion + ToolCorrectness (traced)
+uv run python evals/eval_answer_relevancy.py        # AnswerRelevancy
+uv run python evals/eval_prompt_alignment.py        # PromptAlignment
+uv run python evals/eval_step_efficiency.py         # StepEfficiency
+uv run python evals/eval_multiple_metrics.py        # AnswerRelevancy + StepEfficiency + PromptAlignment
+uv run python evals/eval_custom_metric.py           # GEval "Correctness" vs expected_output
+uv run python evals/eval_rag_agent.py               # Contextual Precision/Recall + AnswerRelevancy + Faithfulness
+uv run python evals/eval_chatbot_combined.py        # TurnRelevancy + KnowledgeRetention + ConversationCompleteness + ConversationalGEval "Correctness"
+uv run python evals/eval_agent_synthesized.py       # Synthesizer from data/policies.txt + Bias/Toxicity/PIILeakage
+uv run python evals/eval_red_team_security.py       # red teaming: PIILeakage + PromptLeakage vs attacks
 ```
 
 Each eval writes its last run to `.deepeval/` **relative to the current working directory**
@@ -107,7 +107,7 @@ agents/
   rag_agent.py          RAG agent over 9 policy documents
   chatbot.py            Multi-turn chatbot on the raw OpenAI SDK
 data/
-  policies.txt          Source document for the Synthesizer in test_agent_synthesized.py
+  policies.txt          Source document for the Synthesizer in eval_agent_synthesized.py
   goldens/
     support_agent.jsonl One JSON object per line; goldens for the support-agent evals (input, expected_output, expected_tools)
   shop_testdata.json    Orders and refund policies loaded by tools/shop.py
@@ -120,7 +120,8 @@ tools/
   registry.py           Adapters: LangChain tools, OpenAI schemas, direct calls
   mcp_server.py         FastMCP server exposing get_shipping_options (stdio subprocess)
 demo_call.py            One-shot smoke test of chat_model()
-evals/                  13 eval scripts + INTRO_WHY_AI_EVALS.md (course notes)
+evals/                  11 eval scripts (no test_ prefix, not collected by pytest)
+INTRO_WHY_AI_EVALS.md   Course notes (repo root)
 ```
 
 | Module | What it does |
@@ -171,29 +172,29 @@ Every file in `evals/` follows the same shape:
 4. `EvaluationDataset(goldens=[...]).evals_iterator(metrics=[...])` and a loop that calls the
    wrapper with `golden.input`.
 
-`test_chatbot_combined.py` is the exception: it drives a live conversation, build a
+`eval_chatbot_combined.py` is the exception: it drives a live conversation, build a
 `ConversationalTestCase` from `Turn` objects, and call `evaluate()` once (no goldens).
 
 | Eval | Metrics (threshold) | Golden needs | Driver |
 |---|---|---|---|
-| `test_TaskCompletion.py` | TaskCompletion 0.7 | input, `actual_output` built beforehand | `evaluate([LLMTestCase])` |
-| `test_TracingComponentsTest.py` | TaskCompletion 0.7, ToolCorrectness 0.5 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
-| `test_AnswerRelevancy.py` | AnswerRelevancy 0.7 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
-| `test_PromptAlignment.py` | PromptAlignment 0.7 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
-| `test_StepEfficiency.py` | StepEfficiency 0.5 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
-| `test_multipleEvalsTest.py` | AnswerRelevancy 0.7, StepEfficiency 0.5, PromptAlignment 0.7 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
-| `test_customMetricEvals.py` | GEval "Correctness" 0.79 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
-| `test_rag_agent.py` | ContextualPrecision 0.7, ContextualRecall 0.7, AnswerRelevancy 0.7, Faithfulness 0.7 | input + `expected_output` | `evals_iterator` |
-| `test_chatbot_combined.py` | TurnRelevancy 0.5, KnowledgeRetention 0.5, ConversationCompleteness 0.5, ConversationalGEval "Correctness" 0.80 | 4 hardcoded user turns, one shared conversation | `evaluate([ConversationalTestCase])` |
-| `test_agent_synthesized.py` | Bias 0.5, Toxicity 0.5, PIILeakage 0.5 | generated by `Synthesizer` from `data/policies.txt` | `evals_iterator` |
-| `test_red_team_security.py` | PIILeakage, PromptLeakage (attacks: PromptInjection, Roleplay, Base64) | none, `red_team()` generates the cases | `red_team(...)` |
+| `eval_task_completion.py` | TaskCompletion 0.7 | input, `actual_output` built beforehand | `evaluate([LLMTestCase])` |
+| `eval_tracing_components.py` | TaskCompletion 0.7, ToolCorrectness 0.5 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `eval_answer_relevancy.py` | AnswerRelevancy 0.7 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `eval_prompt_alignment.py` | PromptAlignment 0.7 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `eval_step_efficiency.py` | StepEfficiency 0.5 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `eval_multiple_metrics.py` | AnswerRelevancy 0.7, StepEfficiency 0.5, PromptAlignment 0.7 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `eval_custom_metric.py` | GEval "Correctness" 0.79 | `data/goldens/support_agent.jsonl` | `evals_iterator` |
+| `eval_rag_agent.py` | ContextualPrecision 0.7, ContextualRecall 0.7, AnswerRelevancy 0.7, Faithfulness 0.7 | input + `expected_output` | `evals_iterator` |
+| `eval_chatbot_combined.py` | TurnRelevancy 0.5, KnowledgeRetention 0.5, ConversationCompleteness 0.5, ConversationalGEval "Correctness" 0.80 | 4 hardcoded user turns, one shared conversation | `evaluate([ConversationalTestCase])` |
+| `eval_agent_synthesized.py` | Bias 0.5, Toxicity 0.5, PIILeakage 0.5 | generated by `Synthesizer` from `data/policies.txt` | `evals_iterator` |
+| `eval_red_team_security.py` | PIILeakage, PromptLeakage (attacks: PromptInjection, Roleplay, Base64) | none, `red_team()` generates the cases | `red_team(...)` |
 
 Notes:
 
-- `retrieval_context` is **never** taken from the golden. `test_rag_agent.py` gets it because
+- `retrieval_context` is **never** taken from the golden. `eval_rag_agent.py` gets it because
   `agents/rag_agent.py` itself sets it on the trace.
 - `ToolCorrectnessMetric` is rule-based (no judge LLM). All other metrics above are LLM-judged.
-- `test_TaskCompletion.py` is the only eval that does not use `@observe` + `evals_iterator`;
+- `eval_task_completion.py` is the only eval that does not use `@observe` + `evals_iterator`;
   it calls `support_agent()` directly and evaluates the returned string.
 - Judge models are passed as `judge_model("claude-haiku-5-5", temperature=0)` (DeepEval `OpenAIModel`)
   or as `model="claude-haiku-5-5"` for metrics that accept a string.
@@ -222,6 +223,6 @@ Notes:
   `temperature=1` and no `temperature` parameter at all, even when `judge_model(..., temperature=0)`
   is passed. Not yet verified: whether the endpoint accepts `claude-haiku-5-5` on the OpenAI-compatible route.
 - **Chatbot evals are not self-judged.** `agents/chatbot.py` runs on `deepseek-v4.1-flash`, and
-  the chatbot eval (`test_chatbot_combined.py`)
+  the chatbot eval (`eval_chatbot_combined.py`)
   judge with `claude-haiku-5-5`. The judge is set per test in the `judge_model(...)` argument. The
   chat model is `LLM_MODEL` in `agents/chatbot.py` and cannot be changed per test.

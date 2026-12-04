@@ -31,17 +31,17 @@ the evaluation does the work.**
 
 | Script | What it teaches | Metrics |
 |---|---|---|
-| `test_TaskCompletion.py` | Black-box eval of one input/output pair | Task Completion |
-| `test_TracingComponentsTest.py` | Component-level eval on a traced run | Task Completion, Tool Correctness |
-| `test_AnswerRelevancy.py` | One metric, goldens from a JSONL file | Answer Relevancy |
-| `test_PromptAlignment.py` | Instructions in, verdict out | Prompt Alignment |
-| `test_StepEfficiency.py` | Was the trace efficient? | Step Efficiency |
-| `test_multipleEvalsTest.py` | Three metrics on the same goldens at once | Answer Relevancy, Step Efficiency, Prompt Alignment |
-| `test_customMetricEvals.py` | Custom criterion against an expected answer | GEval "Correctness" |
-| `test_rag_agent.py` | Retrieval quality vs. answer quality | Contextual Precision, Contextual Recall, Answer Relevancy, Faithfulness |
-| `test_chatbot_combined.py` | Multi-turn conversation evaluation, one shared conversation | Turn Relevancy, Knowledge Retention, Conversation Completeness, ConversationalGEval "Correctness" |
-| `test_agent_synthesized.py` | Auto-generated goldens + safety | Bias, Toxicity, PII Leakage |
-| `test_red_team_security.py` | Generated attacks against the agent | PII Leakage, Prompt Leakage |
+| `eval_task_completion.py` | Black-box eval of one input/output pair | Task Completion |
+| `eval_tracing_components.py` | Component-level eval on a traced run | Task Completion, Tool Correctness |
+| `eval_answer_relevancy.py` | One metric, goldens from a JSONL file | Answer Relevancy |
+| `eval_prompt_alignment.py` | Instructions in, verdict out | Prompt Alignment |
+| `eval_step_efficiency.py` | Was the trace efficient? | Step Efficiency |
+| `eval_multiple_metrics.py` | Three metrics on the same goldens at once | Answer Relevancy, Step Efficiency, Prompt Alignment |
+| `eval_custom_metric.py` | Custom criterion against an expected answer | GEval "Correctness" |
+| `eval_rag_agent.py` | Retrieval quality vs. answer quality | Contextual Precision, Contextual Recall, Answer Relevancy, Faithfulness |
+| `eval_chatbot_combined.py` | Multi-turn conversation evaluation, one shared conversation | Turn Relevancy, Knowledge Retention, Conversation Completeness, ConversationalGEval "Correctness" |
+| `eval_agent_synthesized.py` | Auto-generated goldens + safety | Bias, Toxicity, PII Leakage |
+| `eval_red_team_security.py` | Generated attacks against the agent | PII Leakage, Prompt Leakage |
 
 ---
 
@@ -77,9 +77,9 @@ uv run python -m agents.rag_agent
 uv run python -m agents.chatbot            # interactive; 'quit' to exit
 
 # one eval at a time
-uv run python evals/test_TracingComponentsTest.py
-uv run python evals/test_rag_agent.py
-uv run python evals/test_chatbot_combined.py
+uv run python evals/eval_tracing_components.py
+uv run python evals/eval_rag_agent.py
+uv run python evals/eval_chatbot_combined.py
 ```
 
 The agents are started with `-m` from the repo root, because the folder would otherwise shadow
@@ -107,7 +107,7 @@ goldens, metrics, thresholds.
 The eval files add a thin `@observe`-wrapped twin of the agent function. Its only job is to
 copy the current golden's `expected_output` / `expected_tools` onto the trace
 (`get_current_golden()` → `update_current_trace(...)`), because DeepEval reads those from the
-trace, not from the golden. In `test_rag_agent.py`, `retrieval_context` comes from
+trace, not from the golden. In `eval_rag_agent.py`, `retrieval_context` comes from
 `agents/rag_agent.py` itself instead.
 
 ---
@@ -142,11 +142,11 @@ at once – in both formats, without touching an agent file.
 |---|---|
 | 0-5 | Show `agents/agent_plain.py`. Ask: "How would you test this?" |
 | 5-10 | Show `agents/agent_instrumented.py` side-by-side. Walk through the 4-line diff. |
-| 10–25 | Walk through `evals/test_TracingComponentsTest.py` line by line. |
+| 10–25 | Walk through `evals/eval_tracing_components.py` line by line. |
 | 25–35 | Run it live. Discuss the gap between Task Completion and Tool Correctness. |
-| 35–50 | `evals/test_rag_agent.py`: retrieval metrics need `retrieval_context`, precision/recall need `expected_output`. |
-| 50–60 | `evals/test_chatbot_combined.py`: why tool correctness can't run on a `ConversationalTestCase`. |
-| 60+ | `test_agent_synthesized.py`: stop hand-writing goldens; let the Synthesizer do it. |
+| 35–50 | `evals/eval_rag_agent.py`: retrieval metrics need `retrieval_context`, precision/recall need `expected_output`. |
+| 50–60 | `evals/eval_chatbot_combined.py`: why tool correctness can't run on a `ConversationalTestCase`. |
+| 60+ | `eval_agent_synthesized.py`: stop hand-writing goldens; let the Synthesizer do it. |
 
 ---
 
@@ -164,7 +164,7 @@ once and confirm:
 - `ToolCorrectnessMetric` on `ToolCall` objects depends on a small local patch in
   `.venv/.../deepeval/test_case/llm_test_case.py`; a deepeval reinstall removes it. See
   `AGENTS.md` → "Known issues".
-- `evals/test_red_team_security.py` runs `RedTeamer` with `_upload_to_confident=False`. Uploading a
+- `evals/eval_red_team_security.py` runs `RedTeamer` with `_upload_to_confident=False`. Uploading a
   risk assessment needs the Confident **Enterprise** plan; with a smaller plan `red_team()` fails
   before it can save the local JSON.
 

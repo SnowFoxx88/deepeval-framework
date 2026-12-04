@@ -14,3 +14,13 @@ dependencies = [
     "openai>=3.60.0",
     "python-dotenv>=1.2.4",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["evals", ".venv", "data", "red_Team_results"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "llm: calls a paid model",
+    "slow: takes minutes",
+]

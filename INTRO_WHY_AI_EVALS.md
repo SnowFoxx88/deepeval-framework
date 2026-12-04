@@ -8,12 +8,12 @@
 >
 > Once you're comfortable with these concepts, `test_agent.py` (the first test file) will make immediate sense.
 
-> **Note on filenames (docs update, 2026-11-29).** The eval scripts now live in `evals/` and
+> **Note on filenames (docs update, 2026-11-29).** The eval scripts now live in `evals` and
 > some were renamed. `test_agent.py` no longer exists as such: its metrics are covered by
-> `evals/test_TracingComponentsTest.py` (Task Completion + Tool Correctness) and
-> `evals/test_TaskCompletion.py` (Task Completion only). `test_chatbot.py` and
-> `test_chatbot_customreqd.py` are merged into `evals/test_chatbot_combined.py`.
-> `test_rag_agent.py` is `evals/test_rag_agent.py`.
+> `evals/eval_tracing_components.py` (Task Completion + Tool Correctness) and
+> `evals/eval_task_completion.py` (Task Completion only). `test_chatbot.py` and
+> `test_chatbot_customreqd.py` are merged into `evals/eval_chatbot_combined.py`.
+> `eval_rag_agent.py` is `evals/eval_rag_agent.py`.
 > Where this text mentions a golden or file you cannot find, use `AGENTS.md` →
 > "Eval files" as the map.
 
@@ -55,7 +55,7 @@ MCP is a protocol that lets AI agents connect to **external tool servers**. Inst
 - Tool names and descriptions come from the MCP server, not from the agent's own code.
 - The agent must correctly identify that a user question about shipping should route to the MCP tool rather than the locally defined tools.
 
-None of the current evals covers the MCP tool yet: `evals/test_TracingComponentsTest.py` has two goldens, and both target local tools. Adding a third golden — `"What shipping options do you offer?"` with `expected_tools=[ToolCall(name="get_shipping_options")]` — makes a good exercise. The testing mechanics are the same (`ToolCorrectnessMetric` doesn't care whether a tool is local or MCP), but the *integration surface* is wider.
+None of the current evals covers the MCP tool yet: `evals/eval_tracing_components.py` has two goldens, and both target local tools. Adding a third golden — `"What shipping options do you offer?"` with `expected_tools=[ToolCall(name="get_shipping_options")]` — makes a good exercise. The testing mechanics are the same (`ToolCorrectnessMetric` doesn't care whether a tool is local or MCP), but the *integration surface* is wider.
 
 ### 1.3 Chatbots (Multi-Turn Conversations)
 
@@ -74,7 +74,7 @@ The chatbot must carry context forward — it needs to remember the order ID fro
 - Individual turns are off-topic even if the conversation as a whole seems reasonable.
 - The conversation technically progresses but never actually resolves the customer's issue.
 
-These failures require **conversational metrics**: KnowledgeRetention, RoleAdherence, TurnRelevancy, and ConversationalGEval — all covered in `test_chatbot_combined.py`.
+These failures require **conversational metrics**: KnowledgeRetention, RoleAdherence, TurnRelevancy, and ConversationalGEval — all covered in `evals/eval_chatbot_combined.py`.
 
 ### 1.4 RAG (Retrieval-Augmented Generation)
 
@@ -91,7 +91,7 @@ A RAG Agent doesn't rely on the LLM's training data to answer questions. Instead
 - **Incomplete retrieval:** The knowledge base has the answer, but the retriever failed to surface the right document.
 - **Irrelevant answer:** The retrieved documents are fine but the agent goes off-topic in its response anyway.
 
-RAG testing requires a specialized set of metrics (Faithfulness, ContextualPrecision, ContextualRecall, AnswerRelevancy) covered in `test_rag_agent.py`.
+RAG testing requires a specialized set of metrics (Faithfulness, ContextualPrecision, ContextualRecall, AnswerRelevancy) covered in `evals/eval_rag_agent.py`.
 
 ---
 
@@ -304,7 +304,7 @@ In our test files, the agent and the judge are deliberately **different models**
 | Judge LLM (evaluator) | `claude-haiku-5-5` | Scores the agent's performance |
 
 > `agents/chatbot.py` runs on `deepseek-v4.1-flash` and is judged by `claude-haiku-5-5`, so
-> `evals/test_chatbot_combined.py` is not self-judged.
+> `evals/eval_chatbot_combined.py` is not self-judged.
 
 Keeping them separate means:
 - The agent (the student) and the judge (the teacher) are different models.
@@ -338,7 +338,7 @@ The judge LLM is itself an AI, so it's also non-deterministic. The same agent ou
 
 ---
 
-## 5. Putting It All Together — The Bridge to `evals/test_TracingComponentsTest.py`
+## 5. Putting It All Together — The Bridge to `evals/eval_tracing_components.py`
 
 Now you have the full mental model:
 
@@ -350,7 +350,7 @@ Now you have the full mental model:
 
 4. **A Judge LLM does the scoring** — a separate, unbiased model reads the agent's work and grades it.
 
-With this foundation, open `evals/test_TracingComponentsTest.py`. You'll see:
+With this foundation, open `evals/eval_tracing_components.py`. You'll see:
 - **Two metrics:** `TaskCompletionMetric` (did the agent do the job?) and `ToolCorrectnessMetric` (did it pick the right tool?).
 - **Two Goldens:** Two test scenarios, each with an input and expected tools.
 - **The evaluation loop:** `evals_iterator` walks through each golden, runs the agent, captures the trace, and lets the judge score it.
@@ -412,7 +412,7 @@ Everything in that file is a direct application of the concepts from this docume
   DeepEval just takes your word for it and scores against expected_tools.
 
   ---
-  In `evals/test_TracingComponentsTest.py` the same metric works differently:
+  In `evals/eval_tracing_components.py` the same metric works differently:
 
   # us — agent runs live, tools captured via tracing
   for golden in dataset.evals_iterator(metrics=[tool_correctness]):
