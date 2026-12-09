@@ -64,6 +64,7 @@ Rules:
 # ---------------------------------------------------------------------------
 # chat() — one user turn, returns reply + updated history + tools used
 # ---------------------------------------------------------------------------
+
 def chat(user_message: str, history: list[dict]) -> tuple[str, list[dict], list[dict]]:
     """
     Send one user message, handle any tool calls, return the final reply.

@@ -7,13 +7,12 @@ Run with:
 
 import pytest
 
-from deepeval import assert_test
 from deepeval.metrics import AnswerRelevancyMetric
 from deepeval.test_case import LLMTestCase
 
 
 @pytest.mark.llm
-def test_answer_relevancy(support_golden, support_agent, judge):
+def test_answer_relevancy(support_golden, support_agent, judge, results):
     test_case = LLMTestCase(
         input=support_golden.input,
         actual_output=support_agent(
@@ -22,4 +21,9 @@ def test_answer_relevancy(support_golden, support_agent, judge):
             expected_tools=support_golden.expected_tools,
         ),
     )
-    assert_test(test_case, [AnswerRelevancyMetric(threshold=0.7, model=judge)])
+
+    metric = AnswerRelevancyMetric(threshold=0.7, model=judge)
+    metric.measure(test_case)
+
+    results.record(test_case, metric)
+    assert metric.is_successful(), f"{metric.score} < {metric.threshold}: {metric.reason}"
