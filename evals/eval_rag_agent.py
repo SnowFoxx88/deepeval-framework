@@ -3,11 +3,8 @@
 # 5 docs  - LLM(
 
 #Recall - 10 docs-> Top 2 documents = 30% noise
-import os
-import sys
 
 
-sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
 from deepeval.contextvars import get_current_golden
 from deepeval.dataset import Golden, EvaluationDataset
 from deepeval.metrics import ContextualPrecisionMetric, ContextualRecallMetric, AnswerRelevancyMetric, FaithfulnessMetric
@@ -50,6 +47,5 @@ faithfulMetric = FaithfulnessMetric(threshold=0.7, model=judge, include_reason=T
 
 for golden in dataset.evals_iterator(metrics=[precisionMetric, recallMetric, relevancyMetric, faithfulMetric]):
     rag_support_agent(golden.input)
-
 
 

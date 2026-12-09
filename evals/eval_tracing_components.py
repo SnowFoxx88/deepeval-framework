@@ -1,6 +1,4 @@
-import sys, os
-
-sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
+import os
 
 from deepeval.contextvars import get_current_golden
 from deepeval.dataset import EvaluationDataset

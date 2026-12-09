@@ -7,6 +7,20 @@ metrics, synthetic goldens and safety checks.
 Four agent variants, eleven eval scripts, one message: **the agent barely has to change —
 the evaluation does the work.**
 
+## Two homes, on purpose
+
+| Folder | Role | Rules |
+|---|---|---|
+| `tests/` | **The suite.** pytest, collected, CI. | The maintained version. Assertions decide pass/fail. |
+| `evals/` | **The playground.** Standalone scripts + Confident AI demos. | Run one at a time. Copy-paste friendly. Not required to stay in sync. |
+
+Why both: a script is the better teaching artefact (top-to-bottom, no fixtures, one concept per
+file), a pytest suite is the better engineering artefact (selectable, assertable, reportable).
+Showing both, and naming which is which, is part of the lesson.
+
+Rule of thumb: **new lessons go to `tests/`.** `evals/` only changes when a demo needs it.
+Nothing in `evals/` is ever collected: the files are `eval_*.py`, not `test_*.py`.
+
 ---
 
 ## What's in here
@@ -26,8 +40,13 @@ the evaluation does the work.**
 | `data/shop_testdata.json` | Orders and refund policies loaded by `tools/shop.py`. |
 | `data/goldens/support_agent.jsonl` | Goldens for the support-agent evals, one JSON object per line. |
 | `evals/` | The eleven evaluation scripts (below) + `INTRO_WHY_AI_EVALS.md`, a longer course text. |
+| `tests/` | The pytest suite: `conftest.py` (fixtures, goldens, `Results` collector) and `test_answer_relevancy.py`. Results are written to `results/<date>.json`. |
 
-### The evals
+### The playground scripts (`evals/`)
+
+These run top to bottom, one concept per file, and are meant to be read as much as run. They are
+also where the Confident AI demos live: tracing uploads (`eval_tracing_components.py`), synthesized
+goldens (`eval_agent_synthesized.py`), red teaming (`eval_red_team_security.py`).
 
 | Script | What it teaches | Metrics |
 |---|---|---|
@@ -52,7 +71,9 @@ virtualenv activation. `uv run` always uses the project's `.venv` (Python 3.12, 
 `.python-version`).
 
 ```bash
-# 1. Install dependencies (creates .venv, installs exactly what uv.lock pins)
+# 1. Install dependencies (creates .venv, installs exactly what uv.lock pins,
+#    and installs this repo itself in editable mode so agents/, llm/ and tools/
+#    import from anywhere)
 uv sync
 
 # 2. Create a .env file (gitignored) with your credentials:
@@ -82,8 +103,13 @@ uv run python evals/eval_rag_agent.py
 uv run python evals/eval_chatbot_combined.py
 ```
 
-The agents are started with `-m` from the repo root, because the folder would otherwise shadow
-the root on `sys.path` and `llm` would not be importable.
+`uv sync` also installs this repo itself in editable mode (`deepeval-agent-demo`), so `agents/`,
+`llm/` and `tools/` import from anywhere. The `-m` form below still works and stays the documented
+one; `uv run python agents/agent_plain.py` now works too, because the package no longer depends on
+the current directory being importable.
+
+Run commands from the repo root anyway — that is where `.env` lives and where `tools/shop.py`
+finds `data/shop_testdata.json` relative to its own file.
 
 The files in `evals/` are **scripts, not pytest tests** — they run at import time.
 `pytest evals/` would start every evaluation at once (and every API call with it).

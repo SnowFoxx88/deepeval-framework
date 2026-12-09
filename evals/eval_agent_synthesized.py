@@ -1,9 +1,4 @@
-import sys
 import os
-
-
-sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
-
 
 from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import BiasMetric, ToxicityMetric, PIILeakageMetric
@@ -39,15 +34,5 @@ personalMetric = PIILeakageMetric(threshold=0.5, model=judge)
 
 for golden in dataset.evals_iterator(metrics=[biasMetric,toxicMetric,personalMetric]):
     support_agent(golden.input)
-
-
-
-
-
-
-
-
-
-
 
 

@@ -15,10 +15,18 @@ dependencies = [
     "python-dotenv>=1.2.4",
 ]
 
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# The importable packages. tests/, evals/ and data/ stay scripts and data,
+# not part of the wheel.
+[tool.hatch.build.targets.wheel]
+packages = ["agents", "llm", "tools"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 norecursedirs = ["evals", ".venv", "data", "red_Team_results"]
-pythonpath = ["."]
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "llm: calls a paid model",

@@ -28,10 +28,14 @@ Dependencies are managed with [uv](https://docs.astral.sh/uv/), not pip. There i
 versions (commit it), and `.python-version` pins Python 3.12.
 
 ```bash
-uv sync              # create/refresh .venv and install from uv.lock
+uv sync              # create/refresh .venv, install deps, install this repo editable
 uv add <package>     # add a dependency (rewrites pyproject.toml + uv.lock)
 uv lock --upgrade    # bump pinned versions
 ```
+
+`uv sync` also installs the project itself (`deepeval-agent-demo`, editable via hatchling), so
+`agents/`, `llm/` and `tools/` are importable without any `sys.path` manipulation. Editing
+`pyproject.toml` without re-running `uv sync` leaves the old editable install in place.
 
 Never activate or call `.venv\Scripts\python.exe` by hand — always go through `uv run`, which
 guarantees the correct interpreter. This matters for `agents/agent_instrumented.py`: it spawns
@@ -66,11 +70,12 @@ Models in use:
 
 ## Running
 
-All commands go through `uv run`. The agents live in `agents/`, so they are started as
-modules with `-m`; plain `python agents/agent_plain.py` would put `agents/` on `sys.path`
-instead of the repo root and fail to import `llm`. **The files in `evals/` are
+All commands go through `uv run`. The agents are started as modules with `-m` because that keeps
+`sys.path` pointing at the repo root; with the editable install `python agents/agent_plain.py`
+also works now, but `-m` is the documented form. Run everything from the repo root: that is where
+`.env` is found. **The files in `evals/` are
 scripts, not pytest tests** — they execute at import time, so `pytest evals/` would fire every
-API call at once. Run them one at a time:
+API call at once. (It collects nothing anyway: the names are `eval_*.py`.) Run them one at a time:
 
 ```bash
 # Agents stand-alone (sanity checks)
@@ -120,9 +125,20 @@ tools/
   registry.py           Adapters: LangChain tools, OpenAI schemas, direct calls
   mcp_server.py         FastMCP server exposing get_shipping_options (stdio subprocess)
 demo_call.py            One-shot smoke test of chat_model()
-evals/                  11 eval scripts (no test_ prefix, not collected by pytest)
+evals/                  Playground: 11 standalone scripts + Confident AI demos (not collected)
+tests/                  The pytest suite: conftest.py (fixtures, goldens, Results) + test files
 INTRO_WHY_AI_EVALS.md   Course notes (repo root)
 ```
+
+`evals/` and `tests/` are deliberately separate, not duplicates-in-waiting:
+
+| Folder | Role | Rule |
+|---|---|---|
+| `tests/` | The maintained suite: pytest, assertions, CI | New lessons go here |
+| `evals/` | The playground: top-to-bottom scripts, Confident AI demos | Change only when a demo needs it |
+
+Nothing in `evals/` is collected, both because `testpaths = ["tests"]` and because the files are
+`eval_*.py`, which does not match pytest's `test_*.py` default. Do not rename them to `test_*.py`.
 
 | Module | What it does |
 |---|---|
@@ -163,9 +179,9 @@ call `create_agent` yourself.
 
 Every file in `evals/` follows the same shape:
 
-1. `sys.path.insert(0, <repo root>)` — the repo is not an installed package, so this is how the
-   `agents/` package and the `tools/` library become importable (`from agents.agent_instrumented
-   import ...`, `from tools import ...`). Do not remove it without introducing a package.
+1. No import bootstrap. `uv sync` installs the repo in editable mode (`pyproject.toml` +
+   `[build-system]`), so `from agents.agent_instrumented import ...` and `from tools import ...`
+   work from any directory. There is no `sys.path.insert` anywhere; do not add one back.
 2. A local `@observe(name=...)` wrapper that calls the imported agent function.
 3. `get_current_golden()` → `update_current_trace(...)` to copy `expected_output`,
    `expected_tools`, or nothing, depending on what the metric needs.
@@ -208,8 +224,10 @@ Notes:
   contains a hand-added `try/except TypeError` around `hash(obj)` in `_make_hashable`
   (falls back to `("__unhashable__", type name)`). It keeps `ToolCorrectnessMetric` from
   crashing on `ToolMessage` objects. A reinstall/upgrade of deepeval wipes it.
-- **`sys.path` hack in every eval.** Files are located relative to the repo root, so moving or
-  renaming a directory breaks all evals at once.
+- **Editable install, not a plain script folder.** `agents/`, `llm/` and `tools/` come from the
+  editable install created by `uv sync` (`[tool.hatch.build.targets.wheel]` in `pyproject.toml`).
+  Adding a new top-level package means adding it to that list, otherwise imports fail while
+  running from another directory. Renaming a directory no longer breaks the evals.
 - **MCP subprocess.** `agents/agent_instrumented.py` starts `tools/mcp_server.py` with
   `"command": "python"`, resolved from PATH. Run it through `uv run`, otherwise `mcp` may be
   missing and the agent fails at import time.

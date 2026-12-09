@@ -1,7 +1,6 @@
 #Assertion - Judge LLM (Expected output) -> Actual output
-import sys, os
+import os
 
-sys.path.insert( 0, os.path.dirname( os.path.dirname( os.path.abspath( __file__ ) ) ) )
 from deepeval.contextvars import get_current_golden
 from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import GEval
@@ -46,20 +45,5 @@ dataset.add_goldens_from_jsonl_file(file_path=GOLDENS_FILE)
 
 for golden in dataset.evals_iterator(metrics=[correctness]):
     support_agent(golden.input)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
