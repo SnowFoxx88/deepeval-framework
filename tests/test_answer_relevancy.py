@@ -1,14 +1,16 @@
-"""First pytest test: AnswerRelevancy over every support-agent golden.
+"""AnswerRelevancy: does the answer address the question?
 
-Run with:
-    uv run pytest
-    uv run pytest -k answer_relevancy
+Observe: score against THRESHOLD, and metric.reason when a golden misses.
+Knob:    THRESHOLD -- 0.5 is permissive, 0.99 is strict; watch which goldens flip.
+Proves:  relevance is graded, not pass/fail; the threshold picks the line.
 """
 
 import pytest
 
 from deepeval.metrics import AnswerRelevancyMetric
 from deepeval.test_case import LLMTestCase
+
+THRESHOLD = 0.7
 
 
 @pytest.mark.llm
@@ -22,8 +24,8 @@ def test_answer_relevancy(support_golden, support_agent, judge, results):
         ),
     )
 
-    metric = AnswerRelevancyMetric(threshold=0.7, model=judge)
+    metric = AnswerRelevancyMetric(threshold=THRESHOLD, model=judge)
     metric.measure(test_case)
 
     results.record(test_case, metric)
-    assert metric.is_successful(), f"{metric.score} < {metric.threshold}: {metric.reason}"
+    assert metric.is_successful()

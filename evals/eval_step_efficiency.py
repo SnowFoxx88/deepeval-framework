@@ -1,7 +1,7 @@
 import os
 
 from deepeval.dataset import EvaluationDataset
-from deepeval.metrics import PromptAlignmentMetric, StepEfficiencyMetric, AnswerRelevancyMetric
+from deepeval.metrics import StepEfficiencyMetric
 from deepeval.tracing import observe
 from agents.agent_instrumented import support_agent as _support_agent
 from llm import judge_model
